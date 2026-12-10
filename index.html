@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finanças Organizadas 2027</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121212">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="claude:search" content="Aplicativo de gestão financeira pessoal: regista receitas e despesas, distribui cada receita por reservas e dinheiro utilizável, controla saldos, compromissos, reconciliação mensal e orçamentos por categoria, com relatórios mensais e anuais exportáveis em PDF e Excel. Painel com indicadores e gráficos em modo de planeamento ou realizado, em tons brancos e pretos com um botão amarelo para registar. Também conhecido como livro de contas, orçamento doméstico ou controlo financeiro.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -2834,6 +2842,13 @@ function menuMais() {
 
 })();
 
+</script>
+
+<script>
+// Instalação e uso sem internet (só fora do Claude, quando o site é servido por https).
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
 </script>
 
 </body>
