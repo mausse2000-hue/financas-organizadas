@@ -4,18 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finanças Organizadas 2027</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#121212">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Finanças">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="claude:search" content="Aplicativo de gestão financeira pessoal: regista receitas e despesas, distribui cada receita por reservas e dinheiro utilizável, controla saldos, compromissos, reconciliação mensal e orçamentos por categoria, com relatórios mensais e anuais exportáveis em PDF e Excel. Painel com indicadores e gráficos em modo de planeamento ou realizado, em tons brancos e pretos com um botão amarelo para registar. Também conhecido como livro de contas, orçamento doméstico ou controlo financeiro.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
-
+<link rel="preload" href="fonts/hanken-grotesk-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#121212"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Finanças"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 /* VOICE   calmo e exacto, como um livro de contas bem escriturado
    IDEA    o caderno de contas: linhas regradas, algarismos alinhados, um só elemento amarelo para registar
@@ -23,6 +14,10 @@
    COLOUR  branco, tinta preta, planos de betão #d8d8d4, amarelo de sinalização #ffe600 só no botão de registar; noite #1a1a19
    TYPE    Hanken Grotesk 500 nos títulos, Hanken Grotesk no texto, algarismos tabulares
    LAYOUT  barra lateral no computador, separadores em baixo no telemóvel; conteúdo até 1240px */
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-400.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/hanken-grotesk-500.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-600.woff2) format("woff2")}
+
 :root{color-scheme:light;
 --bg:#ffffff;--plane:#f3f3f0;--concrete:#d8d8d4;--ink:#121212;--ink2:#5d5d58;--line:#e3e3df;--line2:#cfcfca;
 --yellow:#ffe600;--rec:#257de0;--desp:#f47230;--r1:#0f4a96;--r2:#257de0;--r3:#84b9f3;--util:#00b894;--saldo:#3d3d3a;--orc:#9a9a94;
@@ -93,6 +88,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kpi .e{font-size:12.5px;color:var(--ink2);margin-top:auto}
 .kpi.pos .v{color:var(--good)}.kpi.neg .v{color:var(--bad)}.kpi.pend .v{color:var(--warn)}.kpi.res .v{color:var(--info)}
 .kpi .estado{font-size:16px}
+.kpi .v.quebra,.kpi .v .quebra{white-space:normal;overflow-wrap:anywhere}
+.kpi .estado .st{white-space:normal;line-height:1.3}
 
 /* grelhas e painéis */
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px}
@@ -232,6 +229,14 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
   .stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--ink2);font-size:12.5px}
   .stack td:empty{display:none}.stack td.n{text-align:start}
 }
+/* sem internet, instalação, actualização */
+.offline{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:8px max(3vw,16px);font-size:14px;font-weight:500}
+.offline::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--yellow)}
+.offline[hidden],#btn-instalar[hidden]{display:none}
+.btn.peq{min-height:34px;padding:6px 12px;font-size:14px}
+label.btn{cursor:pointer}
+.aviso-versao{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;box-shadow:var(--shadow);font-size:14.5px;max-width:calc(100vw - 24px)}
+@media (max-width:900px){.aviso-versao{bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media print{.side,.topo,.bnav,.fab{display:none}.app{display:block}}
 
 </style>
@@ -239,6 +244,7 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
 <body>
 <div id="app"><div class="carregar" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:10px;font-family:system-ui,sans-serif;color:#5d5d58"><b style="color:#121212;font-size:18px">Finanças Organizadas</b><span>A abrir o aplicativo…</span></div></div>
 <noscript><p style="padding:20px">Este aplicativo precisa de JavaScript.</p></noscript>
+<script src="lib/dexie.min.js"></script>
 <script>
 /* Motor financeiro — Finanças Organizadas 2027.
    Reproduz as regras de cálculo do Excel "FINANÇAS ORGANIZADAS 2027 — VERSÃO FINAL".
@@ -839,52 +845,234 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Motor = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* Armazenamento — conta Claude (área privada do utilizador) ou, em alternativa, o próprio aparelho (IndexedDB). */
+/* Sincronização por ficheiro — Finanças Organizadas.
+   Pura (sem ecrã): revisões, fusão com detecção de conflitos, cifra AES-GCM, convites com código temporário.
+   Funciona no browser e no Node (testes). */
 (function (root) {
   'use strict';
   const LISTAS = ['receitas', 'despesas', 'movimentos'];
-  const clone = o => JSON.parse(JSON.stringify(o));
+  const META = ['_rev', '_hist', '_ts', '_disp'];
+  const MAX_HIST = 40;
+  const VALIDADE_CONVITE_MIN = 30;
+  const ITER = 310000;
+  const ALFA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // sem 0/O, 1/I: fácil de ditar e escrever
+  const cry = () => (root.crypto || globalThis.crypto);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const clone = o => (o == null ? o : JSON.parse(JSON.stringify(o)));
+
+  // ---------- utilitários ----------
+  function aleatorio(n) { const a = new Uint8Array(n); cry().getRandomValues(a); return a; }
+  function idCurto(n) { return Array.from(aleatorio(n || 8), b => ALFA[b % 32]).join('').toLowerCase(); }
+  function b64(buf) {
+    const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function deB64(s) { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function semMeta(o) { if (!o) return o; const c = Object.assign({}, o); for (const k of META) delete c[k]; delete c.criadoEm; delete c.alteradoEm; return c; }
+  function igual(a, b) { return JSON.stringify(ordenar(a)) === JSON.stringify(ordenar(b)); }
+  function ordenar(o) {
+    if (Array.isArray(o)) return o.map(ordenar);
+    if (o && typeof o === 'object') { const r = {}; for (const k of Object.keys(o).sort()) r[k] = ordenar(o[k]); return r; }
+    return o;
+  }
+  const uniq = a => Array.from(new Set(a.filter(Boolean)));
+
+  // ---------- revisões ----------
+  function novaRev(disp) { return `${disp}.${Date.now().toString(36)}${idCurto(4)}`; }
+  /* carimba um objecto com uma revisão nova deste dispositivo; "base" = revisões de que descende */
+  function carimbar(obj, disp, base) {
+    const antes = uniq([].concat(obj._rev ? [obj._rev] : [], obj._hist || [], ...(base || []).map(b => (b ? [b._rev].concat(b._hist || []) : []))));
+    obj._hist = antes.slice(0, MAX_HIST);
+    obj._rev = novaRev(disp);
+    obj._ts = new Date().toISOString();
+    obj._disp = disp;
+    return obj;
+  }
+  const descende = (a, b) => !!(a && b && a._rev && b._rev && (a._hist || []).includes(b._rev));   // a descende de b?
+
+  /* decide entre a versão local (L) e a recebida (I) do mesmo registo */
+  function decidir(L, I) {
+    if (!I) return { acao: 'manter' };
+    if (!L) return { acao: 'aplicar', valor: I };
+    if (L._rev && L._rev === I._rev) return { acao: 'igual' };
+    if (!L._rev && I._rev) return { acao: 'aplicar', valor: I };          // registo antigo sem revisão
+    if (descende(I, L)) return { acao: 'aplicar', valor: I };
+    if (descende(L, I)) return { acao: 'manter' };
+    if (!!L.apagado === !!I.apagado && igual(semMeta(L), semMeta(I))) {   // a mesma alteração feita nos dois lados
+      const v = clone(L._rev > I._rev ? L : I), o = L._rev > I._rev ? I : L;
+      v._hist = uniq([o._rev].concat(v._hist || [], o._hist || [])).slice(0, MAX_HIST);
+      return igual(v, L) ? { acao: 'manter' } : { acao: 'aplicar', valor: v };
+    }
+    return { acao: 'conflito' };
+  }
+
+  /* funde o estado recebido no estado local. Não altera os argumentos.
+     local / entrada: {receitas, despesas, movimentos, reconciliacoes:{chave:obj}, config, apagados:[{lista,id,...}], auditoria:[]}
+     conflitosAntigos: [{chave,...}] ainda por resolver neste dispositivo */
+  function fundir(local, entrada, conflitosAntigos) {
+    const out = { receitas: [], despesas: [], movimentos: [], reconciliacoes: [], apagados: [], removerApagados: [], config: null, auditoria: [], conflitos: [], resolvidos: [] };
+    const res = { novos: 0, actualizados: 0, apagados: 0, iguais: 0, mantidos: 0, conflitos: 0 };
+    const antigos = new Map((conflitosAntigos || []).map(c => [c.chave, c]));
+    const tLocal = new Map((local.apagados || []).map(t => [`${t.lista}:${t.id}`, t]));
+    const tEntr = new Map((entrada.apagados || []).map(t => [`${t.lista}:${t.id}`, t]));
+    const tratar = (lista, id, L, I) => {
+      const chave = `${lista}:${id}`;
+      const ant = antigos.get(chave);
+      let d = decidir(L, I);
+      // um conflito antigo fica resolvido se chegar uma versão que descende das duas
+      if (ant && I && descende(I, ant.outro) && (descende(I, ant.local) || I._rev === ant.local._rev)) { out.resolvidos.push(chave); d = { acao: 'aplicar', valor: I }; }
+      else if (ant && d.acao === 'conflito') { d = { acao: 'conflito' }; }
+      if (d.acao === 'igual') { res.iguais++; return; }
+      if (d.acao === 'manter') { res.mantidos++; return; }
+      if (d.acao === 'conflito') {
+        res.conflitos++;
+        out.conflitos.push({ chave, lista, id, local: clone(L), outro: clone(I) });
+        return;
+      }
+      const v = clone(d.valor);
+      if (v.apagado) {
+        out.apagados.push(Object.assign(v, { lista, id }));
+        if (L && !L.apagado) res.apagados++; else if (!L) res.novos++; else res.actualizados++;
+      } else {
+        if (L && L.apagado) out.removerApagados.push(chave);
+        if (lista === 'reconciliacoes') out.reconciliacoes.push([id, v]); else out[lista].push(v);
+        if (!L) res.novos++; else res.actualizados++;
+      }
+    };
+    for (const lista of LISTAS) {
+      const L = new Map((local[lista] || []).map(r => [r.id, r]));
+      const ids = new Set((entrada[lista] || []).map(r => r.id));
+      for (const I of entrada[lista] || []) tratar(lista, I.id, L.get(I.id) || tLocal.get(`${lista}:${I.id}`), I);
+      for (const [k, t] of tEntr) if (t.lista === lista && !ids.has(t.id)) tratar(lista, t.id, L.get(t.id) || tLocal.get(k), t);
+    }
+    const RL = local.reconciliacoes || {}, RE = entrada.reconciliacoes || {};
+    for (const [k, v] of Object.entries(RE)) tratar('reconciliacoes', k, RL[k] || tLocal.get(`reconciliacoes:${k}`), v);
+    for (const [k, t] of tEntr) if (t.lista === 'reconciliacoes' && !RE[t.id]) tratar('reconciliacoes', t.id, RL[t.id] || tLocal.get(k), t);
+    // configuração
+    if (entrada.config) {
+      const ant = antigos.get('config:config');
+      let d = decidir(local.config, entrada.config);
+      if (ant && descende(entrada.config, ant.outro)) { out.resolvidos.push('config:config'); d = { acao: 'aplicar', valor: entrada.config }; }
+      if (d.acao === 'aplicar') { out.config = clone(d.valor); res.actualizados++; }
+      else if (d.acao === 'conflito') { res.conflitos++; out.conflitos.push({ chave: 'config:config', lista: 'config', id: 'config', local: clone(local.config), outro: clone(entrada.config) }); }
+      else if (d.acao === 'igual') res.iguais++; else res.mantidos++;
+    }
+    // histórico de alterações: união pelas entradas
+    const vistas = new Set((local.auditoria || []).map(chaveAud));
+    for (const a of entrada.auditoria || []) if (!vistas.has(chaveAud(a))) { out.auditoria.push(clone(a)); vistas.add(chaveAud(a)); }
+    return { alteracoes: out, resumo: res };
+  }
+  const chaveAud = a => a.id || `${a.ts}|${a.resumo || ''}`;
+
+  /* resolve um conflito: escolha 'local' ou 'outro'. Devolve o objecto a gravar (descende das duas versões). */
+  function resolver(conf, escolha, disp) {
+    const vence = clone(escolha === 'local' ? conf.local : conf.outro);
+    const perde = escolha === 'local' ? conf.outro : conf.local;
+    if (!vence) return null;
+    return carimbar(vence, disp, [perde, escolha === 'local' ? conf.local : conf.outro]);
+  }
+
+  // ---------- cifra ----------
+  async function novaChave() {
+    const k = await cry().subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    return b64(await cry().subtle.exportKey('raw', k));
+  }
+  const importar = c => cry().subtle.importKey('raw', deB64(c), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  async function cifrar(chave, obj, aad) {
+    const iv = aleatorio(12);
+    const k = typeof chave === 'string' ? await importar(chave) : chave;
+    const ct = await cry().subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad || '') }, k, enc.encode(JSON.stringify(obj)));
+    return { iv: b64(iv), dados: b64(ct) };
+  }
+  async function decifrar(chave, iv, dados, aad) {
+    const k = typeof chave === 'string' ? await importar(chave) : chave;
+    const pt = await cry().subtle.decrypt({ name: 'AES-GCM', iv: deB64(iv), additionalData: enc.encode(aad || '') }, k, deB64(dados));
+    return JSON.parse(dec.decode(pt));
+  }
+  async function chaveDoCodigo(codigo, sal) {
+    const base = await cry().subtle.importKey('raw', enc.encode(normCodigo(codigo)), 'PBKDF2', false, ['deriveKey']);
+    return cry().subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: deB64(sal), iterations: ITER }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  const normCodigo = c => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/I/g, '1');
+  function novoCodigo() { const s = Array.from(aleatorio(12), b => ALFA[b % 32]).join(''); return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`; }
+
+  // ---------- pacotes ----------
+  const APP = 'financas-organizadas';
+  // tudo o que vai em claro no envelope fica ligado à cifra: alterar qualquer campo invalida o pacote
+  const aadPacote = (conta, contaNome, de, criadoEm) => `${APP}|pacote|${JSON.stringify([conta, contaNome || '', de.id, de.nome || '', de.letra || '', de.convite || null, criadoEm])}`;
+  const aadConvite = f => `${APP}|convite|${JSON.stringify([f.conta.id, f.conta.nome || '', f.convite.id, f.convite.criadoEm, f.convite.expira, f.convite.letra, f.de.id, f.de.nome || '', f.de.letra || ''])}`;
+  async function criarPacote(conta, de, conteudo) {
+    const criadoEm = new Date().toISOString();
+    const remetente = { id: de.id, nome: de.nome, letra: de.letra, convite: de.convite || null };
+    const c = await cifrar(conta.chave, conteudo, aadPacote(conta.id, conta.nome, remetente, criadoEm));
+    return { app: APP, tipo: 'pacote-sinc', versao: 1, conta: conta.id, contaNome: conta.nome, de: remetente, criadoEm, cifra: 'AES-GCM-256', iv: c.iv, dados: c.dados };
+  }
+  async function abrirPacote(conta, p) {
+    if (!p || p.app !== APP) throw new Error('Este ficheiro não é um pacote do Finanças Organizadas.');
+    if (p.tipo === 'convite') throw new Error('Este ficheiro é um convite de associação. Use «Juntar-me a uma conta».');
+    if (p.tipo !== 'pacote-sinc') throw new Error('Este ficheiro não é um pacote de sincronização.');
+    if (!conta) throw new Error('Este dispositivo ainda não está associado a nenhuma conta financeira.');
+    if (p.conta !== conta.id) throw new Error(`Este pacote é de outra conta financeira (${p.contaNome || p.conta}).`);
+    try { return await decifrar(conta.chave, p.iv, p.dados, aadPacote(p.conta, p.contaNome, p.de || {}, p.criadoEm)); }
+    catch (e) { throw new Error('O pacote está danificado ou foi alterado: não foi possível abri-lo.'); }
+  }
+  async function criarConvite(conta, de, codigo, letraNova, conteudo, agora) {
+    agora = agora || Date.now();
+    const convite = { id: idCurto(10), criadoEm: new Date(agora).toISOString(), expira: new Date(agora + VALIDADE_CONVITE_MIN * 60000).toISOString(), letra: letraNova };
+    const sal = b64(aleatorio(16));
+    const kc = await chaveDoCodigo(codigo, sal);
+    const f = { app: APP, tipo: 'convite', versao: 1, conta: { id: conta.id, nome: conta.nome }, convite, de: { id: de.id, nome: de.nome, letra: de.letra }, kdf: { alg: 'PBKDF2-SHA256', iter: ITER, sal } };
+    const aad = aadConvite(f);
+    f.chave = await cifrar(kc, { chave: conta.chave }, aad);
+    f.conteudo = await cifrar(conta.chave, conteudo, aad);
+    return { ficheiro: f, convite };
+  }
+  async function abrirConvite(f, codigo, agora) {
+    if (!f || f.app !== APP || f.tipo !== 'convite') throw new Error('Este ficheiro não é um convite de associação do Finanças Organizadas.');
+    if ((agora || Date.now()) > Date.parse(f.convite.expira)) throw new Error('Este convite já expirou (é válido 30 minutos). Peça um novo no outro dispositivo.');
+    const aad = aadConvite(f);
+    let chave;
+    try { const kc = await chaveDoCodigo(codigo, f.kdf.sal); chave = (await decifrar(kc, f.chave.iv, f.chave.dados, aad)).chave; }
+    catch (e) { throw new Error('Código errado. Confirme o código mostrado no outro dispositivo.'); }
+    const conteudo = await decifrar(chave, f.conteudo.iv, f.conteudo.dados, aad);
+    return { conta: { id: f.conta.id, nome: f.conta.nome, chave }, convite: f.convite, de: f.de, conteudo };
+  }
+
+  const API = { LISTAS, VALIDADE_CONVITE_MIN, novaRev, carimbar, decidir, descende, fundir, resolver, semMeta, igual, novaChave, cifrar, decifrar,
+    novoCodigo, normCodigo, criarPacote, abrirPacote, criarConvite, abrirConvite, idCurto, b64, deB64 };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Sinc = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Armazenamento — offline-first.
+   · aparelho: base de dados local Dexie (IndexedDB), uma tabela por tipo de registo; funciona sem internet.
+   · conta: base de dados da conta Claude (versão publicada no claude.ai).
+   Cada gravação leva uma revisão (Sinc.carimbar) e cada eliminação deixa uma marca, para a sincronização entre dispositivos. */
+(function (root) {
+  'use strict';
+  const LISTAS = ['receitas', 'despesas', 'movimentos'];
+  const clone = o => (o == null ? o : JSON.parse(JSON.stringify(o)));
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const limpo = o => JSON.parse(JSON.stringify(o, (k, v) => (v === undefined ? null : v)));
-  const novoId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const S = () => root.Sinc;
 
-  // ---------- IndexedDB / localStorage ----------
-  let _db;
-  function idb() {
-    if (_db) return _db;
-    _db = new Promise((res, rej) => {
-      try {
-        const r = indexedDB.open('financas-organizadas', 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('kv');
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-      } catch (e) { rej(e); }
-    });
-    return _db;
+  function nomePadrao() {
+    const ua = (root.navigator && navigator.userAgent) || '';
+    if (/iPhone/.test(ua)) return 'iPhone';
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && root.navigator && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Telemóvel Android' : 'Tablet Android';
+    if (/Windows/.test(ua)) return 'Computador Windows';
+    if (/Macintosh/.test(ua)) return 'Computador Mac';
+    if (/Linux/.test(ua)) return 'Computador Linux';
+    return 'Este dispositivo';
   }
-  async function lerLocal(k) {
-    try {
-      const d = await idb();
-      return await new Promise((res, rej) => { const q = d.transaction('kv', 'readonly').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
-    } catch (e) {
-      try { const v = localStorage.getItem('fo:' + k); return v ? JSON.parse(v) : undefined; } catch (e2) { return undefined; }
-    }
+  function sincPadrao(nome) {
+    return { dispositivo: { id: 'd' + S().idCurto(9), nome: nome || nomePadrao(), letra: 'A', criadoEm: new Date().toISOString() },
+      conta: null, dispositivos: [], convites: [], conflitos: [], ultimoEnvio: '', ultimaRecepcao: '', ultimoErro: '', envios: 0, recepcoes: 0 };
   }
-  async function gravarLocal(k, v) {
-    try {
-      const d = await idb();
-      await new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
-      return true;
-    } catch (e) {
-      try { localStorage.setItem('fo:' + k, JSON.stringify(v)); return true; } catch (e2) { return false; }
-    }
-  }
-
   function estadoVazio(configPadrao) {
-    return { config: configPadrao(), receitas: [], despesas: [], movimentos: [], reconciliacoes: {}, auditoria: [] };
+    return { config: configPadrao(), receitas: [], despesas: [], movimentos: [], reconciliacoes: {}, apagados: [], auditoria: [] };
   }
-
-  // completa configurações antigas com campos novos, sem perder nada
   function migrarConfig(c, configPadrao) {
     const p = configPadrao();
     const out = Object.assign({}, p, c || {});
@@ -893,14 +1081,33 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
     return out;
   }
 
+  // ---------- leitura da base antiga (versão anterior do pacote PWA: um único registo "estado") ----------
+  function lerAntigo() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('financas-organizadas', 1);
+        r.onupgradeneeded = () => { try { r.result.createObjectStore('kv'); } catch (e) {} };
+        r.onsuccess = () => {
+          try { const q = r.result.transaction('kv', 'readonly').objectStore('kv').get('estado'); q.onsuccess = () => { res(q.result || null); r.result.close(); }; q.onerror = () => res(null); }
+          catch (e) { res(null); }
+        };
+        r.onerror = () => res(null);
+      } catch (e) { res(null); }
+    }).then(v => {
+      if (v) return v;
+      try { const s = localStorage.getItem('fo:estado'); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+    });
+  }
+
   function criar(Motor) {
     const A = {
-      modo: 'a iniciar', estado: estadoVazio(Motor.configPadrao), configGuardada: false, pronto: false,
-      sincronizado: false, semLigacao: false, erro: '', onMuda: () => {}
+      modo: 'a iniciar', estado: estadoVazio(Motor.configPadrao), sinc: null, configGuardada: false, pronto: false,
+      sincronizado: false, semLigacao: false, erro: '', persistente: null, onMuda: () => {}
     };
-    let db = null, uid = null, cfgRef = null, raiz = null, cfgConfirmada = false;
+    let db = null, uid = null, cfgRef = null, raiz = null, sincRef = null, cfgConfirmada = false, dx = null;
     const audDocs = {};
     const avisar = () => { try { A.onMuda(A); } catch (e) { console.error(e); } };
+    const disp = () => A.sinc.dispositivo.id;
 
     async function comRepeticao(fn) {
       try { return await fn(); } catch (e) {
@@ -910,16 +1117,17 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
     }
     function erroLegivel(e) {
       const c = e && e.code;
-      if (c === 'quota_exceeded') return 'O espaço de armazenamento está cheio. Exporte uma cópia de segurança e apague dados de teste ou de demonstração.';
+      if (c === 'quota_exceeded' || (e && e.name === 'QuotaExceededError')) return 'O espaço de armazenamento está cheio. Exporte uma cópia de segurança e apague dados de teste ou de demonstração.';
       if (c === 'revoked' || c === 'not_granted') return 'A ligação ao armazenamento da conta foi perdida. Recarregue a página.';
       if (c === 'invalid_argument') return 'Não foi possível gravar (pedido inválido ou sem permissão de escrita).';
+      if (A.modo === 'aparelho') return 'Não foi possível gravar neste dispositivo. Verifique o espaço livre e tente de novo.';
       return 'Não foi possível gravar agora. Verifique a ligação à internet e tente de novo.';
     }
 
     // ---------- iniciar ----------
     A.iniciar = async function (onMuda) {
       A.onMuda = onMuda || A.onMuda;
-      let claude = root.claude;
+      const claude = root.claude;
       if (claude && typeof claude.use === 'function') {
         try {
           db = await Promise.race([claude.use('db'), espera(12000).then(() => null)]);
@@ -931,13 +1139,58 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
       return iniciarAparelho();
     };
 
+    // ===================== DISPOSITIVO (Dexie / IndexedDB) =====================
+    async function iniciarAparelho() {
+      A.modo = 'aparelho';
+      try {
+        if (!root.Dexie) throw new Error('Dexie não carregou');
+        dx = new root.Dexie('financas-organizadas-dados');
+        dx.version(1).stores({ receitas: 'id', despesas: 'id', movimentos: 'id', reconciliacoes: 'chave', apagados: 'chave', auditoria: 'id', kv: 'k' });
+        await dx.open();
+        let sinc = await dx.kv.get('sinc');
+        A.sinc = sinc ? sinc.v : sincPadrao();
+        if (!sinc) await dx.kv.put({ k: 'sinc', v: A.sinc });
+        const migrado = await dx.kv.get('migrado');
+        if (!migrado) await migrarAntigo();
+        const [r, d, m, rc, ap, au, cf] = await Promise.all([dx.receitas.toArray(), dx.despesas.toArray(), dx.movimentos.toArray(), dx.reconciliacoes.toArray(), dx.apagados.toArray(), dx.auditoria.toArray(), dx.kv.get('config')]);
+        A.estado.receitas = r; A.estado.despesas = d; A.estado.movimentos = m;
+        A.estado.reconciliacoes = {}; for (const x of rc) { const o = Object.assign({}, x); delete o.chave; A.estado.reconciliacoes[x.chave] = o; }
+        A.estado.apagados = ap.map(x => { const o = Object.assign({}, x); delete o.chave; return o; });
+        A.estado.auditoria = au.sort((a, b) => (a.ts < b.ts ? 1 : -1));
+        if (cf) { A.estado.config = migrarConfig(cf.v, Motor.configPadrao); A.configGuardada = true; }
+        try { if (navigator.storage && navigator.storage.persist) A.persistente = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch (e) { A.persistente = null; }
+      } catch (e) {
+        console.error(e);
+        dx = null; A.modo = 'memoria';
+        if (!A.sinc) A.sinc = sincPadrao();
+      }
+      A.pronto = true; A.sincronizado = true; avisar();
+    }
+
+    async function migrarAntigo() {
+      const s = await lerAntigo();
+      if (s && s.config) {
+        const d = disp();
+        const carimba = o => S().carimbar(Object.assign({}, o), d, []);
+        await dx.transaction('rw', [dx.receitas, dx.despesas, dx.movimentos, dx.reconciliacoes, dx.auditoria, dx.kv], async () => {
+          for (const l of LISTAS) if (Array.isArray(s[l])) await dx[l].bulkPut(s[l].map(carimba));
+          for (const [k, v] of Object.entries(s.reconciliacoes || {})) await dx.reconciliacoes.put(Object.assign(carimba(v), { chave: k }));
+          await dx.auditoria.bulkPut((s.auditoria || []).map((a, i) => Object.assign({}, a, { id: a.id || `mig.${i}.${a.ts}` })));
+          if (s.configGuardada) await dx.kv.put({ k: 'config', v: carimba(s.config) });
+        });
+      }
+      await dx.kv.put({ k: 'migrado', v: new Date().toISOString() });
+    }
+
+    // ===================== CONTA CLAUDE =====================
     function iniciarConta() {
       A.modo = 'conta';
       cfgRef = db.doc(`data/users/${uid}/config`);
+      sincRef = db.doc(`data/users/${uid}/sinc`);
       raiz = db.doc(`data/users/${uid}/financas`);
-      const falta = new Set(['config', 'receitas', 'despesas', 'movimentos', 'reconciliacoes', 'auditoria']);
+      const falta = new Set(['config', 'sinc', 'receitas', 'despesas', 'movimentos', 'reconciliacoes', 'apagados', 'auditoria']);
       const porConfirmar = new Set(falta);
-      const temporizador = setTimeout(() => { if (porConfirmar.size) { A.semLigacao = true; A.pronto = true; avisar(); } }, 10000);
+      const temporizador = setTimeout(() => { if (porConfirmar.size) { A.semLigacao = true; A.pronto = true; if (!A.sinc) A.sinc = sincPadrao('Versão no Claude'); avisar(); } }, 10000);
       const chegou = (nome, snap) => {
         falta.delete(nome);
         if (!snap.metadata.fromCache) porConfirmar.delete(nome);
@@ -946,114 +1199,149 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
         if (A.sincronizado) { clearTimeout(temporizador); A.semLigacao = false; }
         avisar();
       };
-      const erro = (nome) => e => { A.erro = erroLegivel(e); A.pronto = true; falta.delete(nome); avisar(); };
+      const erro = (nome) => e => { A.erro = erroLegivel(e); A.pronto = true; falta.delete(nome); if (!A.sinc) A.sinc = sincPadrao('Versão no Claude'); avisar(); };
       cfgRef.onSnapshot(snap => {
         if (snap.exists) { A.estado.config = migrarConfig(clone(snap.data()), Motor.configPadrao); A.configGuardada = true; cfgConfirmada = true; }
         else if (!snap.metadata.fromCache) { cfgConfirmada = true; A.configGuardada = false; }
         chegou('config', snap);
       }, erro('config'));
-      for (const l of LISTAS) {
-        raiz.collection(l).onSnapshot(snap => {
-          A.estado[l] = snap.docs.map(d => Object.assign(clone(d.data()), { id: d.id }));
-          chegou(l, snap);
-        }, erro(l));
-      }
-      raiz.collection('reconciliacoes').onSnapshot(snap => {
-        const o = {};
-        for (const d of snap.docs) o[d.id] = clone(d.data());
-        A.estado.reconciliacoes = o; chegou('reconciliacoes', snap);
-      }, erro('reconciliacoes'));
+      let sincCriado = false;
+      sincRef.onSnapshot(snap => {
+        if (snap.exists) A.sinc = clone(snap.data());
+        else if (!snap.metadata.fromCache && !sincCriado) { sincCriado = true; A.sinc = sincPadrao('Versão no Claude'); comRepeticao(() => sincRef.set(limpo(A.sinc))).catch(() => {}); }
+        else if (!A.sinc) A.sinc = sincPadrao('Versão no Claude');
+        chegou('sinc', snap);
+      }, erro('sinc'));
+      for (const l of LISTAS) raiz.collection(l).onSnapshot(snap => { A.estado[l] = snap.docs.map(d => Object.assign(clone(d.data()), { id: d.id })); chegou(l, snap); }, erro(l));
+      raiz.collection('reconciliacoes').onSnapshot(snap => { const o = {}; for (const d of snap.docs) o[d.id] = clone(d.data()); A.estado.reconciliacoes = o; chegou('reconciliacoes', snap); }, erro('reconciliacoes'));
+      raiz.collection('apagados').onSnapshot(snap => { A.estado.apagados = snap.docs.map(d => clone(d.data())); chegou('apagados', snap); }, erro('apagados'));
       raiz.collection('auditoria').onSnapshot(snap => {
         let all = [];
-        for (const d of snap.docs) { audDocs[d.id] = clone(d.data()); all = all.concat((audDocs[d.id].entradas || [])); }
+        for (const d of snap.docs) { audDocs[d.id] = clone(d.data()); all = all.concat(audDocs[d.id].entradas || []); }
         all.sort((a, b) => (a.ts < b.ts ? 1 : -1));
         A.estado.auditoria = all; chegou('auditoria', snap);
       }, erro('auditoria'));
     }
 
-    async function iniciarAparelho() {
-      A.modo = 'aparelho';
-      const s = await lerLocal('estado');
-      if (s && s.config) {
-        A.estado = Object.assign(estadoVazio(Motor.configPadrao), s);
-        A.estado.config = migrarConfig(s.config, Motor.configPadrao);
-        A.configGuardada = !!s.configGuardada;
-      } else {
-        const teste = await gravarLocal('teste', 1);
-        if (!teste) A.modo = 'memoria';
-      }
-      A.pronto = true; A.sincronizado = true; avisar();
-    }
-
-    async function persistirLocal() {
-      if (A.modo === 'memoria') return;
-      const ok = await gravarLocal('estado', Object.assign({}, A.estado, { configGuardada: A.configGuardada }));
-      if (!ok) { A.modo = 'memoria'; avisar(); }
-    }
-
     async function garantirConfig() {
       if (A.configGuardada) return;
       if (A.modo === 'conta') {
-        if (!cfgConfirmada) return;                 // ainda não se sabe se já existe configuração gravada
+        if (!cfgConfirmada) return;
+        if (!A.estado.config._rev) S().carimbar(A.estado.config, disp(), []);
         await comRepeticao(() => cfgRef.set(limpo(A.estado.config)));
+      } else if (dx) {
+        if (!A.estado.config._rev) S().carimbar(A.estado.config, disp(), []);
+        await dx.kv.put({ k: 'config', v: limpo(A.estado.config) });
       }
       A.configGuardada = true;
     }
 
-    // ---------- escrita ----------
+    // escritas de baixo nível (sem carimbar)
+    const W = {
+      async registo(lista, reg) {
+        if (A.modo === 'conta') { const c = Object.assign({}, reg); delete c.id; await comRepeticao(() => raiz.collection(lista).doc(reg.id).set(limpo(c))); }
+        else if (dx) await dx[lista].put(limpo(reg));
+      },
+      async apagarReg(lista, id) {
+        if (A.modo === 'conta') await comRepeticao(() => raiz.collection(lista).doc(id).delete());
+        else if (dx) await dx[lista].delete(id);
+      },
+      async reconc(chave, obj) {
+        if (A.modo === 'conta') { const ref = raiz.collection('reconciliacoes').doc(chave); await comRepeticao(() => (obj ? ref.set(limpo(obj)) : ref.delete())); }
+        else if (dx) { if (obj) await dx.reconciliacoes.put(Object.assign(limpo(obj), { chave })); else await dx.reconciliacoes.delete(chave); }
+      },
+      async marca(t) {
+        const chave = `${t.lista}:${t.id}`;
+        if (A.modo === 'conta') await comRepeticao(() => raiz.collection('apagados').doc(chave).set(limpo(t)));
+        else if (dx) await dx.apagados.put(Object.assign(limpo(t), { chave }));
+      },
+      async tirarMarca(chave) {
+        if (A.modo === 'conta') await comRepeticao(() => raiz.collection('apagados').doc(chave).delete());
+        else if (dx) await dx.apagados.delete(chave);
+      },
+      async config(cfg) {
+        if (A.modo === 'conta') await comRepeticao(() => cfgRef.set(limpo(cfg)));
+        else if (dx) await dx.kv.put({ k: 'config', v: limpo(cfg) });
+      },
+      async auditoria(entradas) {
+        if (!entradas.length) return;
+        if (A.modo === 'conta') {
+          const porMes = {};
+          for (const e of entradas) (porMes[String(e.ts || '').slice(0, 7) || 'sem-data'] = porMes[String(e.ts || '').slice(0, 7) || 'sem-data'] || []).push(e);
+          for (const [mesK, lst] of Object.entries(porMes)) {
+            let parte = 1, chave = `${mesK}-p1`;
+            while (audDocs[chave] && JSON.stringify(audDocs[chave]).length > 180000) { parte++; chave = `${mesK}-p${parte}`; }
+            const doc = audDocs[chave] || { entradas: [] };
+            const novo = { entradas: (doc.entradas || []).concat(lst.map(limpo)) };
+            audDocs[chave] = novo;
+            await comRepeticao(() => raiz.collection('auditoria').doc(chave).set(novo));
+          }
+        } else if (dx) await dx.auditoria.bulkPut(entradas.map(limpo));
+      },
+      async sinc() {
+        if (A.modo === 'conta') await comRepeticao(() => sincRef.set(limpo(A.sinc)));
+        else if (dx) await dx.kv.put({ k: 'sinc', v: limpo(A.sinc) });
+      }
+    };
+
+    function tirarMarcaLocal(chave) { A.estado.apagados = A.estado.apagados.filter(t => `${t.lista}:${t.id}` !== chave); }
+    function marcaLocal(t) { tirarMarcaLocal(`${t.lista}:${t.id}`); A.estado.apagados.push(t); }
+
+    // ---------- escrita (API usada pelo aplicativo) ----------
     A.gravarRegisto = async function (lista, reg) {
       reg = limpo(reg);
-      const novo = !reg.id;
-      if (novo) reg.id = A.modo === 'conta' ? raiz.collection(lista).doc().id : novoId(lista[0]);
+      if (!reg.id) reg.id = A.modo === 'conta' ? raiz.collection(lista).doc().id : `${lista[0]}${disp()}${Date.now().toString(36)}${S().idCurto(4)}`;
       const i = A.estado[lista].findIndex(x => x.id === reg.id);
       const antes = i >= 0 ? A.estado[lista][i] : null;
+      const marca = A.estado.apagados.find(t => t.lista === lista && t.id === reg.id);
+      S().carimbar(reg, disp(), [antes, marca].filter(Boolean));
       if (i >= 0) A.estado[lista][i] = reg; else A.estado[lista].push(reg);
       try {
-        if (A.modo === 'conta') {
-          await garantirConfig();
-          const corpo = Object.assign({}, reg); delete corpo.id;
-          await comRepeticao(() => raiz.collection(lista).doc(reg.id).set(corpo));
-        } else { await garantirConfig(); await persistirLocal(); }
+        await garantirConfig();
+        await W.registo(lista, reg);
+        if (marca) { await W.tirarMarca(`${lista}:${reg.id}`); tirarMarcaLocal(`${lista}:${reg.id}`); }
       } catch (e) {
         if (i >= 0) A.estado[lista][i] = antes; else A.estado[lista] = A.estado[lista].filter(x => x.id !== reg.id);
-        avisar();
-        throw new Error(erroLegivel(e));
+        avisar(); throw new Error(erroLegivel(e));
       }
       avisar();
       return reg;
     };
 
     A.apagarRegisto = async function (lista, id) {
-      const antes = A.estado[lista].slice();
-      A.estado[lista] = A.estado[lista].filter(x => x.id !== id);
-      try {
-        if (A.modo === 'conta') await comRepeticao(() => raiz.collection(lista).doc(id).delete());
-        else await persistirLocal();
-      } catch (e) { A.estado[lista] = antes; avisar(); throw new Error(erroLegivel(e)); }
+      const reg = A.estado[lista].find(x => x.id === id);
+      if (!reg) return;
+      const t = S().carimbar({ lista, id, codigo: reg.codigo || '', apagado: true }, disp(), [reg]);
+      A.estado[lista] = A.estado[lista].filter(x => x.id !== id); marcaLocal(t);
+      try { await W.marca(t); await W.apagarReg(lista, id); }
+      catch (e) { A.estado[lista].push(reg); tirarMarcaLocal(`${lista}:${id}`); avisar(); throw new Error(erroLegivel(e)); }
       avisar();
     };
 
     A.gravarConfig = async function (cfg) {
       const antes = A.estado.config;
-      A.estado.config = limpo(cfg);
-      try {
-        if (A.modo === 'conta') await comRepeticao(() => cfgRef.set(limpo(cfg)));
-        else await persistirLocal();
-        A.configGuardada = true;
-        if (A.modo !== 'conta') await persistirLocal();
-      } catch (e) { A.estado.config = antes; avisar(); throw new Error(erroLegivel(e)); }
+      const novo = S().carimbar(limpo(cfg), disp(), [antes]);
+      A.estado.config = novo;
+      try { await W.config(novo); A.configGuardada = true; }
+      catch (e) { A.estado.config = antes; avisar(); throw new Error(erroLegivel(e)); }
       avisar();
     };
 
     A.gravarReconc = async function (chave, obj) {
       const antes = A.estado.reconciliacoes[chave];
-      if (obj) A.estado.reconciliacoes[chave] = limpo(obj); else delete A.estado.reconciliacoes[chave];
+      const marcaAnt = A.estado.apagados.find(t => t.lista === 'reconciliacoes' && t.id === chave);
       try {
-        if (A.modo === 'conta') {
-          await garantirConfig();
-          const ref = raiz.collection('reconciliacoes').doc(chave);
-          await comRepeticao(() => (obj ? ref.set(limpo(obj)) : ref.delete()));
-        } else { await garantirConfig(); await persistirLocal(); }
+        await garantirConfig();
+        if (obj) {
+          const novo = S().carimbar(limpo(obj), disp(), [antes, marcaAnt].filter(Boolean));
+          A.estado.reconciliacoes[chave] = novo;
+          await W.reconc(chave, novo);
+          if (marcaAnt) { await W.tirarMarca(`reconciliacoes:${chave}`); tirarMarcaLocal(`reconciliacoes:${chave}`); }
+        } else if (antes) {
+          const t = S().carimbar({ lista: 'reconciliacoes', id: chave, apagado: true }, disp(), [antes]);
+          delete A.estado.reconciliacoes[chave]; marcaLocal(t);
+          await W.marca(t); await W.reconc(chave, null);
+        }
       } catch (e) {
         if (antes) A.estado.reconciliacoes[chave] = antes; else delete A.estado.reconciliacoes[chave];
         avisar(); throw new Error(erroLegivel(e));
@@ -1061,87 +1349,115 @@ details.mais-op summary{cursor:pointer;color:var(--info);font-size:14px;min-heig
       avisar();
     };
 
-    // histórico de alterações: agrupado por mês (um documento por mês, dividido se ficar grande)
     A.auditar = async function (entrada) {
-      entrada = limpo(Object.assign({ ts: new Date().toISOString() }, entrada));
+      const sm = o => (Array.isArray(o) ? o.map(sm) : o && typeof o === 'object' ? S().semMeta(o) : o);
+      if (entrada) { entrada = Object.assign({}, entrada); if ('antes' in entrada) entrada.antes = sm(entrada.antes); if ('depois' in entrada) entrada.depois = sm(entrada.depois); }
+      entrada = limpo(Object.assign({ ts: new Date().toISOString(), id: S().novaRev(disp()), disp: disp(), dispNome: A.sinc.dispositivo.nome }, entrada));
       A.estado.auditoria = [entrada].concat(A.estado.auditoria || []);
-      try {
-        if (A.modo === 'conta') {
-          const mesK = entrada.ts.slice(0, 7);
-          let parte = 1, chave = `${mesK}-p1`;
-          while (audDocs[chave] && JSON.stringify(audDocs[chave]).length > 180000) { parte++; chave = `${mesK}-p${parte}`; }
-          const doc = audDocs[chave] || { entradas: [] };
-          const novo = { entradas: (doc.entradas || []).concat([entrada]) };
-          audDocs[chave] = novo;
-          await comRepeticao(() => raiz.collection('auditoria').doc(chave).set(novo));
-        } else {
-          if (A.estado.auditoria.length > 5000) A.estado.auditoria.length = 5000;
-          await persistirLocal();
-        }
-      } catch (e) { console.warn('histórico de alterações não gravado', e); }
+      try { await W.auditoria([entrada]); } catch (e) { console.warn('histórico de alterações não gravado', e); }
       avisar();
     };
 
-    // substitui todos os dados (importação de cópia de segurança); progresso(f) recebe 0..1
-    A.substituirTudo = async function (novo, progresso) {
+    A.gravarSinc = async function (alterar) {
+      const antes = clone(A.sinc);
+      if (typeof alterar === 'function') alterar(A.sinc); else Object.assign(A.sinc, alterar);
+      try { await W.sinc(); } catch (e) { A.sinc = antes; avisar(); throw new Error(erroLegivel(e)); }
+      avisar();
+    };
+
+    /* dá revisão aos registos antigos que ainda não a têm (antes da primeira sincronização) */
+    A.garantirRevisoes = async function () {
+      for (const l of LISTAS) for (const r of A.estado[l]) if (!r._rev) { S().carimbar(r, disp(), []); await W.registo(l, r); }
+      for (const [k, v] of Object.entries(A.estado.reconciliacoes)) if (!v._rev) { S().carimbar(v, disp(), []); await W.reconc(k, v); }
+      if (!A.estado.config._rev) { S().carimbar(A.estado.config, disp(), []); await W.config(A.estado.config); A.configGuardada = true; }
+      const semId = (A.estado.auditoria || []).filter(a => !a.id);
+      if (semId.length && A.modo !== 'conta') { semId.forEach((a, i) => { a.id = `mig.${i}.${a.ts}`; }); await W.auditoria(semId); }
+      else semId.forEach((a, i) => { a.id = `mig.${i}.${a.ts}`; });
+    };
+
+    /* aplica o resultado de Sinc.fundir */
+    A.aplicarFusao = async function (alt, progresso) {
       progresso = progresso || (() => {});
-      novo = Object.assign(estadoVazio(Motor.configPadrao), clone(novo));
-      novo.config = migrarConfig(novo.config, Motor.configPadrao);
-      if (A.modo !== 'conta') {
-        const aud = A.estado.auditoria || [];
-        A.estado = novo; A.estado.auditoria = (novo.auditoria || []).concat(aud).slice(0, 5000);
-        A.configGuardada = true; await persistirLocal(); avisar(); progresso(1); return;
-      }
       const tarefas = [];
-      for (const l of LISTAS) {
-        const ids = new Set(novo[l].map(r => r.id));
-        for (const r of A.estado[l]) if (!ids.has(r.id)) tarefas.push(() => raiz.collection(l).doc(r.id).delete());
-        for (const r of novo[l]) { const c = Object.assign({}, r); const id = c.id || raiz.collection(l).doc().id; delete c.id; tarefas.push(() => raiz.collection(l).doc(id).set(limpo(c))); }
-      }
-      const ks = new Set(Object.keys(novo.reconciliacoes || {}));
-      for (const k of Object.keys(A.estado.reconciliacoes)) if (!ks.has(k)) tarefas.push(() => raiz.collection('reconciliacoes').doc(k).delete());
-      for (const [k, v] of Object.entries(novo.reconciliacoes || {})) tarefas.push(() => raiz.collection('reconciliacoes').doc(k).set(limpo(v)));
-      tarefas.push(() => cfgRef.set(limpo(novo.config)));
+      for (const l of LISTAS) for (const r of alt[l]) tarefas.push(async () => { await W.registo(l, r); const i = A.estado[l].findIndex(x => x.id === r.id); if (i >= 0) A.estado[l][i] = r; else A.estado[l].push(r); });
+      for (const [k, v] of alt.reconciliacoes) tarefas.push(async () => { await W.reconc(k, v); A.estado.reconciliacoes[k] = v; });
+      for (const t of alt.apagados) tarefas.push(async () => {
+        await W.marca(t);
+        if (t.lista === 'reconciliacoes') { await W.reconc(t.id, null); delete A.estado.reconciliacoes[t.id]; }
+        else { await W.apagarReg(t.lista, t.id); A.estado[t.lista] = A.estado[t.lista].filter(x => x.id !== t.id); }
+        marcaLocal(t);
+      });
+      for (const k of alt.removerApagados) tarefas.push(async () => { await W.tirarMarca(k); tirarMarcaLocal(k); });
+      if (alt.config) tarefas.push(async () => { await W.config(alt.config); A.estado.config = migrarConfig(alt.config, Motor.configPadrao); A.configGuardada = true; });
+      if (alt.auditoria.length) tarefas.push(async () => { await W.auditoria(alt.auditoria); A.estado.auditoria = alt.auditoria.concat(A.estado.auditoria).sort((a, b) => (a.ts < b.ts ? 1 : -1)); });
       let feitas = 0;
       for (const t of tarefas) {
         let tent = 0;
         for (;;) {
           try { await t(); break; } catch (e) {
-            if ((e.code === 'resource_exhausted' || e.code === 'unavailable') && tent < 5) { tent++; await espera(800 * tent); continue; }
-            throw new Error(erroLegivel(e));
+            if (e && (e.code === 'resource_exhausted' || e.code === 'unavailable') && tent < 5) { tent++; await espera(800 * tent); continue; }
+            avisar(); throw new Error(erroLegivel(e));
           }
         }
         feitas++; progresso(feitas / tarefas.length);
       }
-      A.configGuardada = true;
       avisar();
     };
 
-    // apaga vários registos (limpeza de demonstração/teste)
+    /* grava um objecto já carimbado (resolução de conflitos) */
+    A.gravarResolvido = async function (lista, id, v) {
+      if (lista === 'config') { await W.config(v); A.estado.config = migrarConfig(v, Motor.configPadrao); }
+      else if (v.apagado) {
+        const t = Object.assign(v, { lista, id }); await W.marca(t);
+        if (lista === 'reconciliacoes') { await W.reconc(id, null); delete A.estado.reconciliacoes[id]; }
+        else { await W.apagarReg(lista, id); A.estado[lista] = A.estado[lista].filter(x => x.id !== id); }
+        marcaLocal(t);
+      } else {
+        if (lista === 'reconciliacoes') { await W.reconc(id, v); A.estado.reconciliacoes[id] = v; }
+        else { v.id = id; await W.registo(lista, v); const i = A.estado[lista].findIndex(x => x.id === id); if (i >= 0) A.estado[lista][i] = v; else A.estado[lista].push(v); }
+        if (A.estado.apagados.some(t => t.lista === lista && t.id === id)) { await W.tirarMarca(`${lista}:${id}`); tirarMarcaLocal(`${lista}:${id}`); }
+      }
+      avisar();
+    };
+
+    // substitui todos os dados (importação de cópia de segurança). Os registos que desaparecem ficam marcados como eliminados.
+    A.substituirTudo = async function (novo, progresso) {
+      progresso = progresso || (() => {});
+      novo = Object.assign(estadoVazio(Motor.configPadrao), clone(novo));
+      novo.config = migrarConfig(novo.config, Motor.configPadrao);
+      const d = disp(), alt = { receitas: [], despesas: [], movimentos: [], reconciliacoes: [], apagados: [], removerApagados: [], config: null, auditoria: [] };
+      for (const l of LISTAS) {
+        const ids = new Set(novo[l].map(r => r.id));
+        for (const r of A.estado[l]) if (!ids.has(r.id)) alt.apagados.push(S().carimbar({ lista: l, id: r.id, codigo: r.codigo || '', apagado: true }, d, [r]));
+        for (const r of novo[l]) {
+          const c = Object.assign({}, r); if (!c.id) c.id = `${l[0]}${d}${Date.now().toString(36)}${S().idCurto(4)}`;
+          const ant = A.estado[l].find(x => x.id === c.id);
+          if (ant && ant._rev && c._rev === ant._rev) continue;
+          alt[l].push(S().carimbar(c, d, [ant].filter(Boolean)));
+        }
+      }
+      const ks = new Set(Object.keys(novo.reconciliacoes || {}));
+      for (const [k, v] of Object.entries(A.estado.reconciliacoes)) if (!ks.has(k)) alt.apagados.push(S().carimbar({ lista: 'reconciliacoes', id: k, apagado: true }, d, [v]));
+      for (const [k, v] of Object.entries(novo.reconciliacoes || {})) alt.reconciliacoes.push([k, S().carimbar(Object.assign({}, v), d, [A.estado.reconciliacoes[k]].filter(Boolean))]);
+      alt.config = S().carimbar(novo.config, d, [A.estado.config]);
+      const vistas = new Set((A.estado.auditoria || []).map(a => a.id));
+      alt.auditoria = (novo.auditoria || []).filter(a => a.id && !vistas.has(a.id));
+      await A.aplicarFusao(alt, progresso);
+      A.configGuardada = true;
+    };
+
+    // apaga vários registos (limpeza de demonstração/teste), deixando marcas
     A.apagarVarios = async function (pares, progresso) {
       progresso = progresso || (() => {});
       let feitas = 0;
-      for (const [lista, id] of pares) {
-        if (A.modo === 'conta') {
-          let tent = 0;
-          for (;;) {
-            try { await raiz.collection(lista).doc(id).delete(); break; } catch (e) {
-              if ((e.code === 'resource_exhausted' || e.code === 'unavailable') && tent < 5) { tent++; await espera(800 * tent); continue; }
-              throw new Error(erroLegivel(e));
-            }
-          }
-        }
-        A.estado[lista] = A.estado[lista].filter(x => x.id !== id);
-        feitas++; progresso(feitas / pares.length);
-      }
-      if (A.modo !== 'conta') await persistirLocal();
+      for (const [lista, id] of pares) { await A.apagarRegisto(lista, id); feitas++; progresso(feitas / pares.length); }
       avisar();
     };
 
     return A;
   }
 
-  root.Armazem = { criar, migrarConfig, estadoVazio };
+  root.Armazem = { criar, migrarConfig, estadoVazio, nomePadrao };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 (function () {
@@ -1180,10 +1496,10 @@ function anoDefeito() {
 function modoEf(R) { if (UI.modo === 'plan') return 'plan'; if (UI.modo === 'real') return 'real'; return R.MR === 0 ? 'plan' : 'real'; }
 
 // estado → cor (mesmo significado das cores do Excel)
-const ST_OK = ['OK', 'DENTRO DO ORÇAMENTO', 'SALDO SUFICIENTE', 'RECEBIDA', 'PAGA', 'CONFIRMADO', 'REALIZADA', 'IGUAL À ORIGINAL'];
+const ST_OK = ['SINCRONIZADO', 'LIGADO À INTERNET', 'ESTE DISPOSITIVO', 'OK', 'DENTRO DO ORÇAMENTO', 'SALDO SUFICIENTE', 'RECEBIDA', 'PAGA', 'CONFIRMADO', 'REALIZADA', 'IGUAL À ORIGINAL'];
 const ST_WARN = ['PENDENTE', 'POR CONFIRMAR', 'ATENÇÃO', 'PRÓXIMO DO LIMITE', 'PRÓXIMA DO LIMITE', 'MÊS EM CURSO', 'CONFIRMAR RECEBIMENTO',
-  'SEM SALDO DISPONÍVEL', 'PREVISTA', 'MOVIMENTO POR CONFIRMAR', 'POR RECEBER', 'SEM SALDO P/ PENDENTES', 'POSSÍVEL DUPLICADO', 'REFERÊNCIA REPETIDA'];
-const ST_NEU = ['FUTURO', 'SEM MOVIMENTOS', 'SEM ORÇAMENTO DEFINIDO', 'POR INICIAR', 'EXERCÍCIO POR INICIAR', 'ENCERRADO', 'CANCELADA', 'CANCELADO'];
+  'SEM SALDO DISPONÍVEL', 'PREVISTA', 'AGUARDANDO SINCRONIZAÇÃO', 'EXISTEM ALTERAÇÕES POR ENVIAR', 'SEM INTERNET', 'MOVIMENTO POR CONFIRMAR', 'POR RECEBER', 'SEM SALDO P/ PENDENTES', 'POSSÍVEL DUPLICADO', 'REFERÊNCIA REPETIDA'];
+const ST_NEU = ['SEM CONTA ASSOCIADA', 'FUTURO', 'SEM MOVIMENTOS', 'SEM ORÇAMENTO DEFINIDO', 'POR INICIAR', 'EXERCÍCIO POR INICIAR', 'ENCERRADO', 'CANCELADA', 'CANCELADO'];
 function stCls(s) {
   s = String(s || '');
   if (!s) return '';
@@ -1205,10 +1521,15 @@ function parseValor(s) {
   const v = Number(s);
   return isFinite(v) ? Math.round(v * 100) / 100 : NaN;
 }
+/* códigos: R-0001 num só dispositivo; com sincronização, cada dispositivo tem a sua letra (R-A0012, R-B0001) para nunca repetir */
 function proximoCodigo(prefixo, lista) {
+  const L = A.sinc && A.sinc.conta ? (A.sinc.dispositivo.letra || 'A') : '';
+  const re = L ? new RegExp(`^${prefixo}-${L === 'A' ? 'A?' : L}(\\d+)$`) : new RegExp(`^${prefixo}-[A-Z]?(\\d+)$`);
   let n = 0;
-  for (const r of lista) { const m = /(\d+)$/.exec(r.codigo || ''); if (m) n = Math.max(n, +m[1]); }
-  return `${prefixo}-${String(n + 1).padStart(4, '0')}`;
+  for (const r of lista) { const m = re.exec(r.codigo || '') || (!L ? /(\d+)$/.exec(r.codigo || '') : null); if (m) n = Math.max(n, +m[1]); }
+  let c, k = n;
+  do { k++; c = `${prefixo}-${L}${String(k).padStart(4, '0')}`; } while (lista.some(r => r.codigo === c));
+  return c;
 }
 function inicioEx() { return `${cfg().anoInicio}-01-01`; }
 function dataPadrao() { const h = REF(); return h < inicioEx() ? inicioEx() : h; }
@@ -1242,7 +1563,7 @@ function abrir(html, opts) {
   _pilha.push(veu);
   $('.fechar', veu).onclick = () => fechar();
   veu.addEventListener('mousedown', e => { if (e.target === veu) fechar(); });
-  setTimeout(() => { const f = $('input:not([type=hidden]):not([type=radio]),select,textarea,button.pri', veu); if (f && !opts.semFoco) f.focus(); }, 30);
+  setTimeout(() => { if (veu.contains(document.activeElement)) return; const f = $('input:not([type=hidden]):not([type=radio]),select,textarea,button.pri', veu); if (f && !opts.semFoco) f.focus(); }, 30);
   return veu;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && _pilha.length) _pilha[_pilha.length - 1]._fechar(); });
@@ -1408,6 +1729,7 @@ const IC = {
   anual: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   config: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
   guia: '<path d="M4 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
+  sinc: '<path d="M20 7H8a4 4 0 0 0 0 8h1M17 4l3 3-3 3M4 17h12a4 4 0 0 0 0-8h-1M7 20l-3-3 3-3"/>',
   alteracoes: '<path d="M12 8v5l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
   mais: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   mais_: '<path d="M12 5v14M5 12h14"/>'
@@ -1419,12 +1741,12 @@ const ROTAS = [
   { id: 'distribuicao', t: 'Distribuição', i: 'distribuicao' }, { id: 'despesas', t: 'Despesas', i: 'despesas' },
   { id: 'reservas', t: 'Reservas', i: 'reservas' }, { sep: 1 }, { id: 'relatorio-mensal', t: 'Relatório mensal', i: 'mensal' },
   { id: 'relatorio-anual', t: 'Relatório anual', i: 'anual' }, { sep: 1 }, { id: 'configuracoes', t: 'Configurações', i: 'config' },
-  { id: 'guia', t: 'Guia de utilização', i: 'guia' }, { id: 'alteracoes', t: 'Histórico de alterações', i: 'alteracoes' }
+  { id: 'sincronizacao', t: 'Sincronização e dispositivos', c: 'Sincronização', i: 'sinc' }, { id: 'guia', t: 'Guia de utilização', i: 'guia' }, { id: 'alteracoes', t: 'Histórico de alterações', i: 'alteracoes' }
 ];
 const MARCA = `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="var(--ink)"/><rect x="7" y="19" width="4" height="8" rx="1" fill="var(--bg)"/><rect x="13" y="14" width="4" height="13" rx="1" fill="var(--bg)"/><rect x="19" y="9" width="4" height="18" rx="1" fill="var(--yellow)"/><rect x="25" y="16" width="3" height="11" rx="1" fill="var(--bg)"/></svg>`;
 
 function ir(rota) { if (location.hash !== '#' + rota) location.hash = rota; else render(); }
-window.addEventListener('hashchange', () => { const r = location.hash.slice(1); UI.rota = ROTAS.some(x => x.id === r) ? r : 'painel'; render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { const r = lerAtalho(); UI.rota = ROTAS.some(x => x.id === r) ? r : 'painel'; render(); window.scrollTo(0, 0); });
 
 function textoArmazem() {
   if (A.modo === 'conta') {
@@ -1433,7 +1755,7 @@ function textoArmazem() {
     if (!A.sincronizado) return `<span class="dot warn"></span><b>A sincronizar…</b>`;
     return `<span class="dot ok"></span><b>Guardado na sua conta</b><br>Os mesmos dados em todos os aparelhos.`;
   }
-  if (A.modo === 'aparelho') return `<span class="dot warn"></span><b>Guardado só neste aparelho</b><br>Faça cópias de segurança (Configurações › Dados).`;
+  if (A.modo === 'aparelho') return `<span class="dot ok"></span><b>Guardado neste dispositivo</b><br>Funciona sem internet.${A.sinc && A.sinc.conta ? ' Sincronize com os outros dispositivos.' : ' Faça cópias de segurança.'}`;
   if (A.modo === 'memoria') return `<span class="dot bad"></span><b>Sem armazenamento</b><br>Este browser não deixa guardar: os dados perdem-se ao fechar.`;
   return '<span class="dot"></span>A iniciar…';
 }
@@ -1784,8 +2106,10 @@ function shell() {
   <div class="main">
     <header class="topo">
       <div class="titulo">${esc((ROTAS.find(x => x.id === r) || ROTAS[0]).t)}</div>
+      <button type="button" class="btn am peq" id="btn-instalar" hidden>Instalar aplicativo</button>
       <div class="filtros" id="filtros"></div>
     </header>
+    <div class="offline" id="ind-offline" role="status" hidden></div>
     <main class="page" id="pagina"></main>
   </div>
   <nav class="bnav" aria-label="Navegação">
@@ -2566,7 +2890,7 @@ function paginaConfig() {
     const rr = contar('receitas', 'tipo'), dd = contar('despesas', 'tipo'), mm = contar('movimentos', 'tipoReg');
     const nLimpar = rr[1] + rr[2] + dd[1] + dd[2] + mm[1] + mm[2];
     corpo = `<section class="painel"><h2>Onde estão os seus dados</h2><p>${textoArmazem()}</p>
-      ${A.modo === 'conta' ? '<p class="small muted" style="margin-top:8px">Área privada da sua conta Claude: só a sua sessão a lê. Ninguém com quem partilhe o link vê os seus dados.</p>' : '<p class="small muted" style="margin-top:8px">Os dados estão neste browser. Se limpar os dados do browser ou mudar de aparelho, perde-os: faça cópias de segurança.</p>'}
+      ${A.modo === 'conta' ? '<p class="small muted" style="margin-top:8px">Área privada da sua conta Claude: só a sua sessão a lê. Ninguém com quem partilhe o link vê os seus dados.</p>' : '<p class="small muted" style="margin-top:8px">Os dados estão guardados neste dispositivo (base de dados local) e funcionam sem internet. Para ter os mesmos dados noutro dispositivo use <a href="#sincronizacao">Sincronização e dispositivos</a>. Se limpar os dados do browser ou desinstalar o aplicativo, perde o que não estiver sincronizado: faça também cópias de segurança.</p>'}
       <div id="inst" style="margin-top:10px"></div></section>
       <section class="painel"><h2>Registos por tipo</h2>
       ${tabela([{ t: 'Registo' }, { t: 'REAL', n: 1 }, { t: 'DEMONSTRAÇÃO', n: 1 }, { t: 'TESTE', n: 1 }], [['Receitas', rr], ['Despesas', dd], ['Movimentos de reservas', mm]].map(([n, v]) => `<tr><td><b>${n}</b></td>${v.map(x => td(String(x), 1)).join('')}</tr>`))}
@@ -2760,7 +3084,9 @@ function paginaGuia() {
     ['orcamento', '9. Orçamento e alertas', `<p>Estados do orçamento: até ${esc(M.fmtPct(c.alertas.orcAtencao, 0))} dentro · até ${esc(M.fmtPct(c.alertas.orcProximo, 0))} atenção · até ${esc(M.fmtPct(c.alertas.orcLimite, 0))} próximo do limite · acima ultrapassado. O painel mostra 16 verificações; cada alerta tem uma ligação para onde se corrige.</p>`],
     ['relatorios', '10. Relatórios e exportação', `<p>O relatório mensal compara com o mês anterior e termina com conclusões automáticas. O anual mostra o ano inteiro, previsto × realizado e orçamento × realizado. Ambos exportam para PDF e Excel. Previsões nunca aparecem como resultados.</p>`],
     ['config', '11. Configurações', `<p>Ano, data de referência, dados nos relatórios, percentagens, reservas, saldos iniciais, categorias e orçamentos, origens, meios, contas e alertas. Tudo fica registado no histórico de alterações.</p>`],
-    ['dados', '12. Dados, cópias e segurança', `<p>Na versão publicada no Claude, os dados ficam na área privada da sua conta — os mesmos em todos os aparelhos. Os registos podem ser REAL, DEMONSTRAÇÃO ou TESTE; os relatórios usam só os reais. Exporte uma cópia de segurança (Configurações › Dados) com regularidade. Cada criação, alteração ou eliminação fica no histórico de alterações, com o antes e o depois.</p>`]
+    ['dados', '12. Dados, cópias e segurança', `<p>Na versão instalada (PWA), os dados ficam numa base de dados local do próprio dispositivo. Na versão publicada no Claude, ficam na área privada da sua conta. Os registos podem ser REAL, DEMONSTRAÇÃO ou TESTE; os relatórios usam só os reais. Exporte uma cópia de segurança (Configurações › Dados) com regularidade. Cada criação, alteração ou eliminação fica no histórico de alterações, com o antes e o depois.</p>`],
+    ['offline', '13. Sem internet e instalação', `<p>Instalado no computador (Edge ou Chrome) ou no telemóvel (Android: Chrome; iPhone: Safari › Adicionar ao ecrã principal), o aplicativo abre em janela própria e funciona <b>totalmente sem internet</b>: registar, editar, painel, reservas, reconciliação, relatórios e exportações. Quando não há ligação aparece a faixa <b>MODO OFFLINE</b>: é só informação, nada falha. A internet só é precisa para instalar e para receber actualizações do aplicativo.</p>`],
+    ['sinc', '14. Sincronizar telemóvel e computador', `<ol><li><b>Associar (uma vez):</b> no dispositivo que já tem os dados, abra <b>Sincronização › Associar dispositivo</b>. Envie o ficheiro de convite para o outro dispositivo e leia o código no ecrã (válido 30 minutos, para um só dispositivo). No outro, <b>Juntar-me a uma conta</b>, escolha o ficheiro e escreva o código.</li><li><b>Sincronizar:</b> <b>Sincronizar agora</b> › Criar pacote; envie o ficheiro (WhatsApp para si próprio, e-mail, Drive, cabo) e no outro dispositivo escolha-o em <b>Receber</b>. Depois faça o mesmo no sentido inverso.</li><li><b>Primeira vez de cada dispositivo:</b> quando chega o primeiro pacote de um dispositivo novo, o aplicativo pede-lhe que confirme a associação.</li><li><b>Conflitos:</b> se o mesmo registo foi alterado nos dois lados antes de sincronizar, nada é sobreposto: escolha a versão em Sincronização.</li></ol><div class="ex">Cada dispositivo numera os seus registos com uma letra própria (R-A0012 no computador, R-B0003 no telemóvel), para os códigos nunca se repetirem.</div><p>Os pacotes vão cifrados com a chave da conta: quem apanhar um pacote não o consegue ler nem alterar.</p>`]
   ];
   $('#pagina').innerHTML = `<div class="cab"><div class="t"><h1>Guia de utilização</h1><p>Como usar o sistema no dia-a-dia. Os exemplos servem só para explicar: não são movimentos reais nem estão gravados.</p></div></div>
     <nav class="indice" aria-label="Secções do guia">${sec.map(([id, t]) => `<a class="chipbtn" href="#guia" data-ir="${id}">${esc(t)}</a>`).join('')}</nav>
@@ -2783,7 +3109,7 @@ function paginaAlteracoes() {
   const mb = $('[data-maisaud]'); if (mb) mb.onclick = () => { UI.lim.aud += 300; render(); };
   $$('tr.click').forEach(tr => tr.addEventListener('click', () => {
     const a = lst[+tr.dataset.i]; if (!a) return;
-    const campos = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).filter(([k]) => !['id', 'criadoEm', 'alteradoEm'].includes(k)) : []);
+    const campos = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).filter(([k]) => !['id', 'criadoEm', 'alteradoEm', '_rev', '_hist', '_ts', '_disp'].includes(k)) : []);
     const fmtV = v => (v == null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
     const keys = Array.from(new Set(campos(a.antes).map(x => x[0]).concat(campos(a.depois).map(x => x[0]))));
     abrir(`<h2 id="dlg-t">${esc(a.acao)} ${esc(a.codigo || '')}</h2><p class="sub">${esc(fmtTs(a.ts))} · ${esc(a.resumo || '')}</p>
@@ -2812,16 +3138,21 @@ function render() {
   try {
     ({ painel: paginaPainel, patrimonio: paginaPatrimonio, distribuicao: paginaDistribuicao, despesas: paginaDespesas, reservas: paginaReservas,
       'relatorio-mensal': () => paginaRelatorio('mensal'), 'relatorio-anual': () => paginaRelatorio('anual'), configuracoes: paginaConfig,
-      guia: paginaGuia, alteracoes: paginaAlteracoes })[UI.rota]();
+      guia: paginaGuia, alteracoes: paginaAlteracoes, sincronizacao: paginaSinc })[UI.rota]();
   } catch (e) {
     console.error(e);
     $('#pagina').innerHTML = `<div class="vazio"><b>Não foi possível mostrar esta página.</b>${esc(e.message)}</div>`;
   }
   if (A.erro || A.semLigacao) {
     const p = $('#pagina'); p.insertAdjacentHTML('afterbegin', `<div class="faixa fut">${A.erro ? esc(A.erro) : 'Sem ligação ao armazenamento da conta: os dados mostrados podem estar desactualizados e as gravações podem falhar.'}</div>`);
-  } else if (A.modo === 'aparelho' || A.modo === 'memoria') {
-    const p = $('#pagina'); if (UI.rota === 'painel') p.insertAdjacentHTML('afterbegin', `<div class="faixa fut">${A.modo === 'aparelho' ? '<b>Os dados estão guardados só neste aparelho.</b> Faça cópias de segurança em Configurações › Dados.' : '<b>Este browser não deixa guardar dados.</b> O que registar perde-se ao fechar a página.'}</div>`);
+  } else if (A.modo === 'memoria') {
+    const p = $('#pagina'); if (UI.rota === 'painel') p.insertAdjacentHTML('afterbegin', '<div class="faixa fut"><b>Este browser não deixa guardar dados.</b> O que registar perde-se ao fechar a página.</div>');
+  } else if (A.modo === 'aparelho' && UI.rota === 'painel' && A.sinc && (A.sinc.conflitos || []).length) {
+    $('#pagina').insertAdjacentHTML('afterbegin', `<div class="faixa fut"><b>Há ${A.sinc.conflitos.length} conflito(s) de sincronização por resolver.</b> <a href="#sincronizacao">Ver em Sincronização</a></div>`);
   }
+  atualizarIndicadores();
+  const bi = $('#btn-instalar'); if (bi) bi.onclick = async () => { if (!_instalar) return; _instalar.prompt(); try { await _instalar.userChoice; } catch (e) {} _instalar = null; atualizarIndicadores(); };
+  if (_atalho) { const a = _atalho; _atalho = null; setTimeout(() => (a === 'registar-receita' ? formReceita() : formDespesa()), 60); }
   if (foco) { const n = $(`[data-f="${foco.f}"]`); if (n) { n.focus(); try { n.setSelectionRange(foco.p, foco.p); } catch (e) {} } }
   document.title = `${(ROTAS.find(x => x.id === UI.rota) || ROTAS[0]).t} · Finanças Organizadas`;
 }
@@ -2830,8 +3161,19 @@ function menuMais() {
   $$('a', dlg).forEach(a => a.addEventListener('click', () => dlg._fechar()));
 }
 
-(function iniciar() {
+/* atalhos do ícone instalado (manter premido): #registar-receita, #registar-despesa */
+let _atalho = null;
+function lerAtalho() {
   const r = location.hash.slice(1);
+  if (r === 'registar-receita' || r === 'registar-despesa') {
+    _atalho = r;
+    try { history.replaceState(null, '', '#painel'); } catch (e) {}
+    return 'painel';
+  }
+  return r;
+}
+(function iniciar() {
+  const r = lerAtalho();
   UI.rota = ROTAS.some(x => x.id === r) ? r : 'painel';
   render();
   A.iniciar(() => { invalidar(); if (!$('.app') || !A.pronto) render(); else agendarRender(); });
@@ -2840,16 +3182,374 @@ function menuMais() {
   setInterval(() => { if (HOJE() !== dia) { dia = HOJE(); invalidar(); render(); } }, 60000);
 })();
 
+/* ===== Sincronização e dispositivos (por ficheiro cifrado) ===== */
+const SN = window.Sinc;
+let _online = navigator.onLine !== false;
+let _instalar = null;   // evento beforeinstallprompt (Chrome/Edge)
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _instalar = e; if (UI.rota === 'sincronizacao') render(); atualizarIndicadores(); });
+window.addEventListener('appinstalled', () => { _instalar = null; toast('Aplicativo instalado.'); if (UI.rota === 'sincronizacao') render(); });
+window.addEventListener('online', () => { _online = true; atualizarIndicadores(); if (UI.rota === 'sincronizacao') render(); });
+window.addEventListener('offline', () => { _online = false; atualizarIndicadores(); if (UI.rota === 'sincronizacao') render(); });
+const instalado = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const ehIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const naClaude = () => !!(window.claude && typeof window.claude.use === 'function');
+
+function atualizarIndicadores() {
+  const el = document.getElementById('ind-offline');
+  if (el) {
+    el.hidden = _online;
+    el.textContent = A.modo === 'conta' ? 'SEM INTERNET — as alterações podem não ficar guardadas' : 'MODO OFFLINE — Os dados estão guardados neste dispositivo.';
+  }
+  const ib = document.getElementById('btn-instalar'); if (ib) ib.hidden = !_instalar || instalado();
+}
+
+const LISTA_NOME = { receitas: 'Receita', despesas: 'Despesa', movimentos: 'Movimento de reserva', reconciliacoes: 'Reconciliação', config: 'Configuração' };
+function contagem() {
+  const s = A.sinc, me = s.dispositivo.id, t = s.ultimoEnvio || '';
+  let pend = 0, tot = 0;
+  const ver = o => { tot++; if (o && o._disp === me && (o._ts || '') > t) pend++; };
+  for (const l of ['receitas', 'despesas', 'movimentos']) A.estado[l].forEach(ver);
+  Object.values(A.estado.reconciliacoes).forEach(ver);
+  for (const x of A.estado.apagados) if (x._disp === me && (x._ts || '') > t) pend++;
+  if (A.estado.config && A.estado.config._disp === me && (A.estado.config._ts || '') > t) pend++;
+  return { pend, sinc: Math.max(0, tot - pend), tot };
+}
+function estadoSinc(c) {
+  const s = A.sinc;
+  if (!s.conta) return 'SEM CONTA ASSOCIADA';
+  if ((s.conflitos || []).length) return 'EXISTEM CONFLITOS POR RESOLVER';
+  if (s.ultimoErro) return 'ERRO DE SINCRONIZAÇÃO';
+  if (c.pend > 0) return 'EXISTEM ALTERAÇÕES POR ENVIAR';
+  if (!s.ultimaRecepcao || (s.ultimoEnvio && s.ultimoEnvio > s.ultimaRecepcao)) return 'AGUARDANDO SINCRONIZAÇÃO';
+  return 'SINCRONIZADO';
+}
+function conteudoPacote() {
+  const s = A.estado, me = Object.assign({}, A.sinc.dispositivo, { estado: 'confirmado' });
+  return { receitas: s.receitas, despesas: s.despesas, movimentos: s.movimentos, reconciliacoes: s.reconciliacoes, config: s.config, apagados: s.apagados,
+    auditoria: (s.auditoria || []).slice(0, 3000), dispositivos: (A.sinc.dispositivos || []).filter(d => d.estado === 'confirmado').concat([me]) };
+}
+const slug = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+const agoraNome = () => { const d = new Date(); return `${d.getFullYear()}-${M.pad(d.getMonth() + 1)}-${M.pad(d.getDate())}-${M.pad(d.getHours())}${M.pad(d.getMinutes())}`; };
+
+/* entrega um ficheiro: partilhar (telemóvel) ou guardar */
+async function entregarFicheiro(nome, texto, dlg) {
+  const box = dlg ? $('.entrega', dlg) : null;
+  const file = (typeof File === 'function') ? new File([texto], nome, { type: 'application/json' }) : null;
+  const podePartilhar = !naClaude() && file && navigator.canShare && navigator.canShare({ files: [file] });
+  if (box) {
+    box.innerHTML = `<div class="info"><b>${esc(nome)}</b><br>Envie este ficheiro para o outro dispositivo (WhatsApp para si próprio, e-mail, Google Drive, cabo USB…). O conteúdo vai cifrado.</div>
+      <div class="acoes" style="justify-content:flex-start">${podePartilhar ? '<button type="button" class="btn pri" data-part>Partilhar…</button>' : ''}<button type="button" class="btn ${podePartilhar ? '' : 'pri'}" data-guard>Guardar ficheiro</button></div>`;
+    const p = $('[data-part]', box); if (p) p.onclick = async () => { try { await navigator.share({ files: [file], title: nome }); } catch (e) { if (e && e.name !== 'AbortError') toast('Não foi possível partilhar. Use «Guardar ficheiro».', true); } };
+    $('[data-guard]', box).onclick = () => guardarFicheiro(nome, texto);
+  } else await guardarFicheiro(nome, texto);
+}
+
+async function lerFicheiroJSON(input) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return null;
+  try { return JSON.parse(await f.text()); } catch (e) { throw new Error('O ficheiro não é um pacote válido (não é JSON).'); }
+}
+
+// ---------- conta financeira ----------
+async function garantirConta() {
+  if (A.sinc.conta) return A.sinc.conta;
+  const conta = { id: 'c' + SN.idCurto(12), nome: 'Finanças Organizadas', chave: await SN.novaChave(), criadaEm: new Date().toISOString(), criadaPor: A.sinc.dispositivo.id };
+  await A.gravarSinc(s => { s.conta = conta; if (!s.dispositivo.letra) s.dispositivo.letra = 'A'; });
+  await A.auditar({ acao: 'sincronização', entidade: 'conta', codigo: '', resumo: `Conta financeira criada em «${A.sinc.dispositivo.nome}»` });
+  return conta;
+}
+function proximaLetra() {
+  const usadas = new Set([A.sinc.dispositivo.letra].concat((A.sinc.dispositivos || []).map(d => d.letra), (A.sinc.convites || []).map(c => c.letra)).filter(Boolean));
+  for (const c of 'ABCDEFGHJKLMNPQRSTUVWXYZ') if (!usadas.has(c)) return c;
+  return 'Z';
+}
+
+// ---------- associar: criar convite ----------
+async function criarConviteUI() {
+  try {
+    const conta = await garantirConta();
+    await A.garantirRevisoes();
+    const codigo = SN.novoCodigo(), letra = proximaLetra();
+    const dlg = abrir(`<h2 id="dlg-t">Associar um dispositivo</h2><p class="sub">A preparar o convite…</p><div class="barra-prog"><i></i></div>`, { peq: true });
+    const { ficheiro, convite } = await SN.criarConvite(conta, A.sinc.dispositivo, codigo, letra, conteudoPacote());
+    await A.gravarSinc(s => { s.convites = (s.convites || []).filter(c => Date.parse(c.expira) > Date.now() - 864e5).concat([{ id: convite.id, criadoEm: convite.criadoEm, expira: convite.expira, letra, estado: 'activo', usadoPor: null }]); });
+    await A.auditar({ acao: 'sincronização', entidade: 'convite', codigo: '', resumo: `Convite de associação criado (válido até ${fmtTs(convite.expira)})` });
+    const nome = `Financas-convite-${agoraNome()}.json`;
+    $('.dlg', dlg).innerHTML = `<h2 id="dlg-t">Associar um dispositivo</h2>
+      <p class="sub">Válido 30 minutos (até ${esc(fmtTs(convite.expira))}) e só para um dispositivo.</p>
+      <ol style="padding-left:20px;margin:0 0 10px">
+        <li>Envie o ficheiro de convite para o outro dispositivo.</li>
+        <li>No outro dispositivo abra <b>Sincronização › Juntar-me a uma conta</b>, escolha o ficheiro e escreva este código:</li></ol>
+      <div style="font-size:clamp(24px,6vw,34px);font-weight:600;letter-spacing:.08em;text-align:center;padding:14px;border:2px dashed var(--line2);border-radius:12px;font-variant-numeric:tabular-nums" id="cod-conv">${esc(codigo)}</div>
+      <p class="small muted" style="margin-top:8px">Não envie o código junto com o ficheiro: leia-o no ecrã. Sem o código o convite não abre, e sem o convite o código não serve para nada.</p>
+      <div class="entrega"></div>
+      <p class="small muted" style="margin-top:10px">Quando o novo dispositivo lhe enviar o primeiro pacote, este dispositivo pede-lhe que confirme a associação.</p>
+      <div class="acoes"><button type="button" class="btn pri" data-ok>Concluído</button></div><button type="button" class="fechar" aria-label="Fechar">×</button>`;
+    $('.fechar', dlg).onclick = () => dlg._fechar(); $('[data-ok]', dlg).onclick = () => { dlg._fechar(); render(); };
+    await entregarFicheiro(nome, JSON.stringify(ficheiro), dlg);
+  } catch (e) { console.warn(e && e.message); toast(e.message || 'Não foi possível criar o convite.', true); }
+}
+
+// ---------- juntar-se a uma conta ----------
+function juntarUI() {
+  const temDados = A.estado.receitas.length + A.estado.despesas.length + A.estado.movimentos.length > 0;
+  const dlg = abrir(`<form novalidate><h2 id="dlg-t">Juntar-me a uma conta</h2>
+    <p class="sub">Use o ficheiro de convite e o código mostrados no outro dispositivo.</p>
+    <div class="campos">
+      <div class="campo l2"><label for="j-f">Ficheiro de convite</label><input id="j-f" type="file" accept=".json,application/json"></div>
+      <div class="campo l2"><label for="j-c">Código (12 caracteres)</label><input id="j-c" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" style="font-size:20px;letter-spacing:.06em"></div>
+      ${temDados ? `<div class="campo l2"><label>Este dispositivo já tem registos</label>${radios('j-modo', ['JUNTAR', 'SUBSTITUIR'], 'JUNTAR', v => (v === 'JUNTAR' ? 'Juntar à conta' : 'Apagar e usar os da conta'))}
+        <span class="ajuda">Juntar = os registos deste dispositivo passam para a conta. Apagar = ficam só os dados que vêm no convite.</span></div>` : ''}
+    </div>
+    <div class="erros-f"></div>
+    <div class="acoes"><button type="button" class="btn" data-cancelar>Cancelar</button><button type="submit" class="btn pri">Continuar</button></div></form>`);
+  ligarRadios(dlg);
+  $('[data-cancelar]', dlg).onclick = () => dlg._fechar();
+  $('form', dlg).addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const btn = $('button[type=submit]', dlg);
+    try {
+      const f = await lerFicheiroJSON($('#j-f', dlg));
+      if (!f) { mostrarErros(dlg, ['Escolha o ficheiro de convite.']); return; }
+      const codigo = $('#j-c', dlg).value;
+      if (SN.normCodigo(codigo).length !== 12) { mostrarErros(dlg, ['O código tem 12 caracteres (letras e algarismos).']); return; }
+      btn.disabled = true; btn.textContent = 'A verificar…';
+      const j = await SN.abrirConvite(f, codigo);
+      if (A.sinc.conta && A.sinc.conta.id === j.conta.id) throw new Error('Este dispositivo já está associado a esta conta.');
+      const modo = temDados ? valRadio(dlg, 'j-modo') : 'JUNTAR';
+      const n = j.conteudo;
+      const ok = await confirmar(`Associar este dispositivo à conta «${j.conta.nome}»?`, [
+        `Convite criado em «${j.de.nome}».`, `Vêm ${n.receitas.length} receitas, ${n.despesas.length} despesas e ${n.movimentos.length} movimentos.`,
+        modo === 'SUBSTITUIR' ? 'Os registos que estão neste dispositivo são apagados.' : (temDados ? 'Os registos deste dispositivo juntam-se aos da conta.' : '')].filter(Boolean),
+      { sim: 'Associar', texto: `Este dispositivo vai chamar-se «${A.sinc.dispositivo.nome}» e criar registos com a letra ${j.convite.letra}.` });
+      if (!ok) { btn.disabled = false; btn.textContent = 'Continuar'; return; }
+      btn.textContent = 'A associar…';
+      if (modo === 'SUBSTITUIR') {
+        await A.apagarVarios([].concat(...['receitas', 'despesas', 'movimentos'].map(l => A.estado[l].map(r => [l, r.id]))));
+        for (const k of Object.keys(A.estado.reconciliacoes)) await A.gravarReconc(k, null);
+      } else {
+        // os registos criados aqui recebem códigos com a nova letra (evita códigos repetidos na conta)
+        const velha = A.sinc.conta ? (A.sinc.dispositivo.letra || 'A') : '';
+        for (const [l, p] of [['receitas', 'R'], ['despesas', 'D'], ['movimentos', 'M']]) for (const r of A.estado[l].slice()) {
+          const m = new RegExp(`^${p}-${velha}(\\d+)$`).exec(r.codigo || '');
+          if (m) await A.gravarRegisto(l, Object.assign({}, r, { codigo: `${p}-${j.convite.letra}${m[1].padStart(4, '0')}` }));
+        }
+      }
+      const agora = new Date().toISOString();
+      await A.gravarSinc(s => {
+        s.conta = j.conta; s.dispositivo.letra = j.convite.letra; s.dispositivo.convite = j.convite.id; s.dispositivo.associadoEm = agora;
+        const outros = (n.dispositivos || []).filter(d => d.id !== s.dispositivo.id).map(d => Object.assign({}, d, { estado: 'confirmado', ultimaSinc: d.id === j.de.id ? agora : (d.ultimaSinc || '') }));
+        s.dispositivos = outros; s.convites = []; s.conflitos = []; s.ultimaRecepcao = agora; s.ultimoEnvio = ''; s.ultimoErro = '';
+      });
+      // ao juntar-se, este dispositivo adopta a configuração da conta (percentagens, listas, alertas) se ainda não tiver uma própria
+      const r = SN.fundir(modo === 'SUBSTITUIR' ? Object.assign({}, A.estado, { config: null }) : A.estado, n, []);
+      await A.aplicarFusao(r.alteracoes);
+      if (r.alteracoes.conflitos.length) await A.gravarSinc(s => { s.conflitos = r.alteracoes.conflitos.map(c => Object.assign(c, { de: j.de.nome, em: agora })); });
+      await A.auditar({ acao: 'sincronização', entidade: 'conta', codigo: '', resumo: `Dispositivo associado à conta «${j.conta.nome}» (convite de «${j.de.nome}»): ${r.resumo.novos} registos recebidos` });
+      dlg._fechar(); invalidar(); UI.ano = anoDefeito(); render();
+      await confirmar('Dispositivo associado', [`Recebidos ${r.resumo.novos} registos.`, 'Agora envie um pacote deste dispositivo para o outro (botão «Sincronizar agora» › Enviar), para ele confirmar a associação.'], { sim: 'Entendi', nao: 'Fechar' });
+    } catch (e) { console.warn(e && e.message); mostrarErros(dlg, [e.message || 'Não foi possível associar.']); btn.disabled = false; btn.textContent = 'Continuar'; }
+  });
+}
+
+// ---------- enviar / receber ----------
+async function enviarPacote(dlg) {
+  const conta = A.sinc.conta;
+  if (!conta) { toast('Associe primeiro este dispositivo a uma conta.', true); return; }
+  try {
+    await A.garantirRevisoes();
+    const c = contagem();
+    const p = await SN.criarPacote(conta, A.sinc.dispositivo, conteudoPacote());
+    const nome = `Financas-sinc-${slug(A.sinc.dispositivo.nome)}-${agoraNome()}.json`;
+    await A.gravarSinc(s => { s.ultimoEnvio = new Date().toISOString(); s.envios = (s.envios || 0) + 1; });
+    await A.auditar({ acao: 'sincronização', entidade: 'pacote', codigo: '', resumo: `Pacote de sincronização criado (${c.pend} alteração(ões) novas, ${c.tot} registos no total)` });
+    await entregarFicheiro(nome, JSON.stringify(p), dlg);
+    if (dlg) { const s = $('.st-envio', dlg); if (s) s.innerHTML = chip('OK') + ' Pacote criado.'; }
+    if (!dlg) render();
+  } catch (e) { console.warn(e && e.message); toast(e.message || 'Não foi possível criar o pacote.', true); }
+}
+
+async function receberPacote(input, dlg) {
+  let p;
+  try {
+    p = await lerFicheiroJSON(input); if (!p) return;
+    if (p && p.tipo === 'pacote-sinc' && p.de && p.de.id === A.sinc.dispositivo.id) throw new Error('Este pacote foi criado neste mesmo dispositivo. Importe-o no outro dispositivo.');
+    const conteudo = await SN.abrirPacote(A.sinc.conta, p);
+    // quem enviou?
+    const de = p.de, conhecidos = A.sinc.dispositivos || [];
+    let d = conhecidos.find(x => x.id === de.id);
+    if (d && (d.estado === 'rejeitado' || d.estado === 'removido')) throw new Error(`Os pacotes de «${de.nome}» foram recusados neste dispositivo.`);
+    if (!d) {
+      const conv = (A.sinc.convites || []).find(c => c.id === de.convite);
+      if (conv && conv.usadoPor && conv.usadoPor !== de.id) throw new Error('Este convite já foi usado por outro dispositivo. Cada convite só serve para um dispositivo.');
+      const confiado = (conteudo.dispositivos || []).length && conhecidos.some(k => k.estado === 'confirmado' && (conteudo.dispositivos || []).some(x => x.id === k.id));
+      const ok = await confirmar(`Associar o dispositivo «${de.nome}»?`, [conv ? `Pediu associação com o convite criado aqui em ${fmtTs(conv.criadoEm)}.` : (confiado ? 'Foi associado através de outro dispositivo da conta.' : 'Pediu associação com um convite criado noutro dispositivo da conta.'),
+        'Só confirme se este dispositivo é seu. Se recusar, os pacotes dele deixam de ser aceites aqui.'], { sim: 'Confirmar associação', nao: 'Recusar' });
+      d = { id: de.id, nome: de.nome, letra: de.letra, convite: de.convite || null, associadoEm: new Date().toISOString(), estado: ok ? 'confirmado' : 'rejeitado' };
+      await A.gravarSinc(s => { s.dispositivos = (s.dispositivos || []).filter(x => x.id !== d.id).concat([d]); if (conv && ok) { const c = s.convites.find(x => x.id === conv.id); c.estado = 'usado'; c.usadoPor = de.id; } });
+      await A.auditar({ acao: 'sincronização', entidade: 'dispositivo', codigo: '', resumo: `Dispositivo «${de.nome}» ${ok ? 'confirmado' : 'recusado'}` });
+      if (!ok) { render(); return; }
+    }
+    await A.garantirRevisoes();
+    const r = SN.fundir(A.estado, conteudo, A.sinc.conflitos || []);
+    const box = dlg ? $('.st-receber', dlg) : null;
+    if (box) box.innerHTML = '<div class="barra-prog"><i></i></div>';
+    await A.aplicarFusao(r.alteracoes, x => { if (box) box.innerHTML = `A aplicar… ${Math.round(x * 100)}%`; });
+    const agora = new Date().toISOString();
+    await A.gravarSinc(s => {
+      const resolvidos = new Set(r.alteracoes.resolvidos), novos = r.alteracoes.conflitos.map(c => Object.assign(c, { de: de.nome, em: agora }));
+      s.conflitos = (s.conflitos || []).filter(c => !resolvidos.has(c.chave) && !novos.some(n => n.chave === c.chave)).concat(novos);
+      s.ultimaRecepcao = agora; s.recepcoes = (s.recepcoes || 0) + 1; s.ultimoErro = '';
+      for (const x of conteudo.dispositivos || []) {
+        if (x.id === s.dispositivo.id) continue;
+        const k = (s.dispositivos || []).find(y => y.id === x.id);
+        if (!k) s.dispositivos.push(Object.assign({}, x, { estado: 'confirmado', ultimaSinc: '' }));
+        else if (k.estado === 'confirmado') { k.nome = x.nome; k.letra = x.letra || k.letra; }
+      }
+      const k = s.dispositivos.find(y => y.id === de.id); if (k) { k.ultimaSinc = p.criadoEm; k.nome = de.nome; }
+    });
+    const R = r.resumo;
+    await A.auditar({ acao: 'sincronização', entidade: 'pacote', codigo: '', resumo: `Pacote de «${de.nome}» recebido: ${R.novos} novos, ${R.actualizados} actualizados, ${R.apagados} eliminados, ${R.conflitos} conflito(s)` });
+    invalidar();
+    if (box) box.innerHTML = `${chip(R.conflitos ? 'EXISTEM CONFLITOS POR RESOLVER' : 'OK')} ${R.novos} novos · ${R.actualizados} actualizados · ${R.apagados} eliminados · ${R.conflitos} conflito(s)`;
+    toast(R.conflitos ? `Recebido, com ${R.conflitos} conflito(s) para resolver.` : `Recebido: ${R.novos} novos, ${R.actualizados} actualizados, ${R.apagados} eliminados.`);
+    if (!dlg) render();
+  } catch (e) {
+    console.warn(e && e.message);
+    try { await A.gravarSinc({ ultimoErro: e.message || 'erro' }); } catch (x) {}
+    if (dlg) { const box = $('.st-receber', dlg); if (box) box.innerHTML = `<ul class="erros"><li>${esc(e.message || 'Não foi possível receber o pacote.')}</li></ul>`; }
+    else toast(e.message || 'Não foi possível receber o pacote.', true);
+  }
+}
+
+function sincronizarAgora() {
+  if (!A.sinc.conta) { juntarOuCriar(); return; }
+  const dlg = abrir(`<h2 id="dlg-t">Sincronizar agora</h2>
+    <p class="sub">Sem servidor, a sincronização faz-se com um ficheiro cifrado: recebe o pacote do outro dispositivo e envia-lhe o deste.</p>
+    <section class="painel"><h3>1. Receber alterações do outro dispositivo</h3><p class="small muted" style="margin:4px 0 10px">Escolha o pacote mais recente que o outro dispositivo criou. Se não houver nenhum novo, passe ao passo 2.</p>
+      <label class="btn" style="display:inline-flex;align-items:center">Escolher pacote…<input type="file" accept=".json,application/json" class="sr" data-receber></label>
+      <div class="st-receber small" style="margin-top:10px"></div></section>
+    <section class="painel"><h3>2. Enviar as alterações deste dispositivo</h3><p class="small muted" style="margin:4px 0 10px">Cria um pacote com tudo o que este dispositivo tem. Depois importe-o no outro dispositivo.</p>
+      <button type="button" class="btn pri" data-enviar>Criar pacote</button><div class="st-envio small" style="margin-top:8px"></div><div class="entrega"></div></section>
+    <div class="acoes"><button type="button" class="btn" data-fechar2>Fechar</button></div>`);
+  $('[data-receber]', dlg).onchange = ev => receberPacote(ev.target, dlg);
+  $('[data-enviar]', dlg).onclick = () => enviarPacote(dlg);
+  $('[data-fechar2]', dlg).onclick = () => { dlg._fechar(); render(); };
+}
+function juntarOuCriar() {
+  const dlg = abrir(`<h2 id="dlg-t">Primeiro, associe os dispositivos</h2><p class="sub">Para sincronizar, os dispositivos têm de pertencer à mesma conta financeira.</p>
+    <div style="display:grid;gap:10px">
+      <button type="button" class="btn am" data-a style="text-align:left;padding:14px">Associar outro dispositivo a este<br><span class="small" style="font-weight:400">Use no dispositivo que já tem os dados (por exemplo, o computador)</span></button>
+      <button type="button" class="btn" data-j style="text-align:left;padding:14px"><b>Juntar-me a uma conta</b><br><span class="small">Use no dispositivo novo, com o convite e o código do outro</span></button></div>`, { peq: true });
+  $('[data-a]', dlg).onclick = () => { dlg._fechar(); criarConviteUI(); };
+  $('[data-j]', dlg).onclick = () => { dlg._fechar(); juntarUI(); };
+}
+
+// ---------- conflitos ----------
+const CAMPOS_VER = ['data', 'codigo', 'descricao', 'origem', 'categoria', 'fonte', 'reserva', 'tipo', 'meio', 'conta', 'valor', 'estado', 'referencia', 'obs', 'confirmado', 'notas', 'apagado'];
+function resumoReg(o) {
+  if (!o) return '—';
+  if (o.apagado) return 'ELIMINADO';
+  return [o.codigo, o.data && M.fmtData(o.data), o.descricao || o.categoria || o.origem, o.valor != null && M.fmtMT(o.valor), o.estado].filter(Boolean).join(' · ') || 'configuração';
+}
+async function resolverConflito(chave, escolha) {
+  const c = (A.sinc.conflitos || []).find(x => x.chave === chave); if (!c) return;
+  try {
+    const v = SN.resolver(c, escolha, A.sinc.dispositivo.id);
+    await A.gravarResolvido(c.lista, c.id, v);
+    await A.gravarSinc(s => { s.conflitos = (s.conflitos || []).filter(x => x.chave !== chave); });
+    await A.auditar({ acao: 'conflito', entidade: c.lista, codigo: (c.local && c.local.codigo) || (c.outro && c.outro.codigo) || c.id, resumo: `Conflito resolvido: ficou a versão ${escolha === 'local' ? 'deste dispositivo' : `de «${c.de || 'outro dispositivo'}»`} (${resumoReg(v)})`, antes: escolha === 'local' ? c.outro : c.local, depois: v });
+    invalidar(); render(); toast('Conflito resolvido. Envie um pacote ao outro dispositivo para ele ficar igual.');
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- página ----------
+function paginaSinc() {
+  $('#filtros').innerHTML = '';
+  const s = A.sinc, c = contagem(), est = estadoSinc(c), me = s.dispositivo;
+  const disp = (s.dispositivos || []);
+  const conv = (s.convites || []).filter(x => x.estado === 'activo' && Date.parse(x.expira) > Date.now());
+  const confl = s.conflitos || [];
+  const fmtQ = t => (t ? esc(fmtTs(t)) : '—');
+  let instal;
+  if (naClaude()) instal = '<p>Esta é a versão publicada no Claude: funciona online e guarda os dados na sua conta. A versão instalável, que funciona sem internet, é a PWA (ver o guia). As duas podem sincronizar entre si com pacotes, como dois dispositivos.</p>';
+  else if (instalado()) instal = `<p>${chip('OK')} O aplicativo está instalado neste dispositivo e abre em janela própria.</p>`;
+  else if (_instalar) instal = '<p>Este browser permite instalar o aplicativo: fica com ícone próprio, abre em janela própria e funciona sem internet.</p><button type="button" class="btn am" data-inst>Instalar aplicativo</button>';
+  else if (ehIOS()) instal = '<p>No iPhone/iPad: no Safari, toque em <b>Partilhar</b> (o quadrado com a seta) › <b>Adicionar ao ecrã principal</b> › <b>Adicionar</b>.</p>';
+  else instal = '<p>No Chrome ou no Edge: menu <b>⋮</b> › <b>Instalar aplicação</b> (no telemóvel: <b>Adicionar ao ecrã principal</b>). No Windows fica no menu Iniciar.</p>';
+  $('#pagina').innerHTML = `<div class="cab"><div class="t"><h1>Sincronização e dispositivos</h1><p>Os dados ficam guardados em cada dispositivo e funcionam sem internet. Para ter os mesmos dados no telemóvel e no computador, troque pacotes de sincronização cifrados entre eles.</p></div></div>
+    <section class="kpis" aria-label="Estado da sincronização">
+      ${kpi('ESTE DISPOSITIVO', `<span class="quebra" style="font-size:19px;display:block">${esc(me.nome)}</span>`, `letra ${esc(me.letra || 'A')} · ${A.modo === 'conta' ? 'dados na conta Claude' : A.modo === 'aparelho' ? 'dados guardados neste dispositivo' : 'sem armazenamento'}`)}
+      ${kpi('INTERNET', `<span class="estado">${chip(_online ? 'LIGADO À INTERNET' : 'SEM INTERNET')}</span>`, _online ? 'não é precisa para usar nem para sincronizar' : 'tudo continua a funcionar neste dispositivo')}
+      ${kpi('ESTADO DA SINCRONIZAÇÃO', `<span class="estado">${chip(est)}</span>`, s.ultimoErro ? esc(s.ultimoErro) : (s.conta ? `conta «${esc(s.conta.nome)}»` : 'associe os dispositivos para sincronizar'))}
+      ${kpi('ÚLTIMA SINCRONIZAÇÃO', `<span class="quebra" style="font-size:18px;display:block">${fmtQ(s.ultimaRecepcao || s.ultimoEnvio)}</span>`, `recebido: ${fmtQ(s.ultimaRecepcao)} · enviado: ${fmtQ(s.ultimoEnvio)}`)}
+      ${kpi('PENDENTES POR ENVIAR', String(s.conta ? c.pend : '—'), 'alterações feitas aqui desde o último pacote enviado', c.pend && s.conta ? 'pend' : '')}
+      ${kpi('SINCRONIZADOS', String(s.conta ? c.sinc : '—'), `de ${c.tot} registos`)}
+      ${kpi('CONFLITOS', String(confl.length), confl.length ? 'escolha a versão a manter (abaixo)' : 'nenhum por resolver', confl.length ? 'neg' : '')}
+      ${kpi('DISPOSITIVOS ASSOCIADOS', String(disp.filter(d => d.estado === 'confirmado').length + 1), 'incluindo este')}
+    </section>
+    <div class="atalhos"><button type="button" class="chipbtn amarelo" data-sinc>Sincronizar agora</button><button type="button" class="chipbtn" data-actualizar>Actualizar estado</button>
+      <button type="button" class="chipbtn" data-associar>Associar dispositivo</button><button type="button" class="chipbtn" data-juntar>Juntar-me a uma conta</button></div>
+    ${confl.length ? `<section class="painel" id="conflitos"><h2>Conflitos por resolver</h2><p class="sub">O mesmo registo foi alterado nos dois dispositivos. Nada foi sobreposto: escolha a versão a manter.</p>
+      ${confl.map(x => {
+        const L = x.local || {}, O = x.outro || {};
+        const campos = CAMPOS_VER.filter(k => JSON.stringify(L[k]) !== JSON.stringify(O[k]));
+        return `<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(LISTA_NOME[x.lista] || x.lista)} ${esc(L.codigo || O.codigo || (x.lista === 'reconciliacoes' ? x.id : ''))}</b> <span class="small muted">· vindo de «${esc(x.de || 'outro dispositivo')}» em ${fmtQ(x.em)}</span>
+          ${tabela([{ t: 'Campo' }, { t: 'Neste dispositivo' }, { t: `Em «${x.de || 'outro'}»` }], (campos.length ? campos : ['—']).map(k => `<tr><td>${esc(k)}</td><td>${esc(k === '—' ? resumoReg(L) : (k === 'valor' ? M.fmtMT(L[k]) : (L.apagado ? 'ELIMINADO' : JSON.stringify(L[k] ?? '—').replace(/^"|"$/g, ''))))}</td><td>${esc(k === '—' ? resumoReg(O) : (k === 'valor' ? M.fmtMT(O[k]) : (O.apagado ? 'ELIMINADO' : JSON.stringify(O[k] ?? '—').replace(/^"|"$/g, ''))))}</td></tr>`))}
+          <div class="acoes" style="justify-content:flex-start;margin-top:0"><button type="button" class="btn" data-res="${esc(x.chave)}" data-esc="local">Manter a deste dispositivo</button><button type="button" class="btn pri" data-res="${esc(x.chave)}" data-esc="outro">Usar a de «${esc(x.de || 'outro')}»</button></div></div>`;
+      }).join('')}</section>` : ''}
+    <div class="grid2">
+      <section class="painel"><h2>Dispositivos associados</h2><p class="sub">${s.conta ? `Conta financeira «${esc(s.conta.nome)}».` : 'Este dispositivo ainda não pertence a nenhuma conta.'}</p>
+        ${tabela([{ t: 'Dispositivo' }, { t: 'Letra' }, { t: 'Estado' }, { t: 'Último pacote recebido' }],
+          [`<tr><td data-l="Dispositivo"><b>${esc(me.nome)}</b> <span class="small muted">(este)</span></td><td data-l="Letra">${esc(me.letra || 'A')}</td><td data-l="Estado">${chip('ESTE DISPOSITIVO')}</td><td data-l="Último pacote recebido">—</td></tr>`]
+            .concat(disp.map(d => `<tr><td data-l="Dispositivo"><b>${esc(d.nome)}</b></td><td data-l="Letra">${esc(d.letra || '')}</td><td data-l="Estado">${chip(d.estado === 'confirmado' ? 'CONFIRMADO' : d.estado === 'rejeitado' ? 'RECUSADO' : (d.estado || '').toUpperCase())}</td><td data-l="Último pacote recebido">${fmtQ(d.ultimaSinc)}</td></tr>`)), { stack: true })}
+        ${conv.length ? `<p class="small" style="margin-top:6px">Convite activo até ${esc(fmtTs(conv[conv.length - 1].expira))} (letra ${esc(conv[conv.length - 1].letra)}).</p>` : ''}
+        <div class="campo" style="margin-top:10px"><label for="nome-disp">Nome deste dispositivo</label><div style="display:flex;gap:8px"><input id="nome-disp" value="${esc(me.nome)}" maxlength="40"><button type="button" class="btn" data-nome>Gravar</button></div></div></section>
+      <section class="painel"><h2>Instalação</h2>${instal}
+        <p class="small muted" style="margin-top:10px">Armazenamento ${A.modo === 'conta' ? 'na conta Claude' : A.persistente ? 'persistente: o browser não apaga estes dados para libertar espaço' : 'local (o browser pode pedir para o tornar permanente quando o aplicativo for instalado)'}.</p></section>
+    </div>
+    <section class="painel"><h2>Como funciona</h2>
+      <ol style="padding-left:20px;margin:0"><li><b>Associar (uma vez):</b> no computador, «Associar dispositivo» cria um convite (ficheiro) e mostra um código de 12 caracteres, válido 30 minutos e para um só dispositivo. No telemóvel, «Juntar-me a uma conta», escolha o ficheiro e escreva o código.</li>
+        <li><b>Usar sem internet:</b> registe receitas e despesas em qualquer dispositivo. Tudo fica guardado nele e entra na fila de alterações por enviar.</li>
+        <li><b>Sincronizar:</b> «Sincronizar agora» › criar pacote, enviar para o outro dispositivo (WhatsApp para si próprio, e-mail, Drive, cabo USB) e lá escolher o pacote em «Receber». Depois, o mesmo no sentido inverso.</li>
+        <li><b>Conflitos:</b> se o mesmo registo foi alterado nos dois lados, nada é sobreposto: aparece aqui para escolher a versão a manter.</li></ol>
+      <p class="small muted" style="margin-top:10px">Os pacotes e os convites vão cifrados (AES-GCM 256). Quem tiver um pacote sem a chave da conta não o consegue ler nem alterar. Guarde também cópias de segurança em Configurações › Dados.</p></section>`;
+  $('[data-sinc]').onclick = sincronizarAgora;
+  $('[data-actualizar]').onclick = async () => { _online = navigator.onLine !== false; try { if (navigator.storage && navigator.storage.persisted) A.persistente = await navigator.storage.persisted(); } catch (e) {} invalidar(); render(); toast('Estado actualizado.'); };
+  $('[data-associar]').onclick = criarConviteUI;
+  $('[data-juntar]').onclick = juntarUI;
+  const ib = $('[data-inst]'); if (ib) ib.onclick = async () => { if (!_instalar) return; _instalar.prompt(); try { await _instalar.userChoice; } catch (e) {} _instalar = null; render(); };
+  $('[data-nome]').onclick = async () => { const v = $('#nome-disp').value.trim(); if (!v) return; await A.gravarSinc(x => { x.dispositivo.nome = v; }); render(); toast('Nome gravado.'); };
+  $$('[data-res]').forEach(b => b.onclick = () => resolverConflito(b.dataset.res, b.dataset.esc));
+}
+
 })();
 
 </script>
-
 <script>
-// Instalação e uso sem internet (só fora do Claude, quando o site é servido por https).
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com')) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-}
+/* service worker: guarda o aplicativo para abrir sem internet; avisa quando há versão nova */
+(function () {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  var aRecarregar = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (aRecarregar) return; aRecarregar = true; location.reload(); });
+  function avisar(w) {
+    if (document.querySelector('.aviso-versao')) return;
+    var d = document.createElement('div'); d.className = 'aviso-versao'; d.setAttribute('role', 'status');
+    d.innerHTML = '<span>Há uma versão nova do aplicativo. Os seus dados não mudam.</span><button type="button" class="btn am peq">Actualizar</button>';
+    d.querySelector('button').onclick = function () { this.disabled = true; w.postMessage({ tipo: 'actualizar' }); };
+    document.body.appendChild(d);
+  }
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting && navigator.serviceWorker.controller) avisar(reg.waiting);
+      reg.addEventListener('updatefound', function () {
+        var w = reg.installing; if (!w) return;
+        w.addEventListener('statechange', function () { if (w.state === 'installed' && navigator.serviceWorker.controller) avisar(w); });
+      });
+      setInterval(function () { if (navigator.onLine) reg.update().catch(function () {}); }, 3600000);
+    }).catch(function (e) { console.warn('service worker não registado', e); });
+  });
+})();
 </script>
-
 </body>
 </html>

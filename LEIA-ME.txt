@@ -1,0 +1,18 @@
+Finanças Organizadas 2027 — versão instalável (PWA) · 2b9764cf65
+
+PUBLICAR (uma vez)
+1. Publique o conteúdo desta pasta num endereço HTTPS. Recomendado: GitHub Pages (gratuito).
+   Repositório público com estes ficheiros na raiz › Settings › Pages › Deploy from a branch › main / (root).
+2. Abra o endereço no computador e no telemóvel.
+
+INSTALAR
+· Windows 10/11 (Edge): ícone "Aplicativo disponível" na barra de endereço, ou menu ··· › Aplicações › Instalar este site como aplicação.
+  Fica no menu Iniciar (e, se quiser, na barra de tarefas e no ambiente de trabalho), abre em janela própria e funciona sem internet.
+· Android (Chrome): menu ⋮ › Instalar aplicação (ou Adicionar ao ecrã principal).
+· iPhone/iPad (Safari): Partilhar › Adicionar ao ecrã principal.
+
+DADOS
+Os dados ficam numa base de dados local (IndexedDB) de cada dispositivo e funcionam sem internet.
+O código publicado é público; os seus dados nunca saem dos seus dispositivos (excepto nos ficheiros de sincronização que você próprio envia, que vão cifrados).
+Para ter os mesmos dados no telemóvel e no computador: Sincronização e dispositivos › Associar dispositivo.
+Cópias de segurança: Configurações › Dados.
